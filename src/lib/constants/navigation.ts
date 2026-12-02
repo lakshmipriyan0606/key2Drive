@@ -23,7 +23,6 @@ export const FOOTER_SERVICE_LINKS: readonly NavItem[] = [
   { label: "Airport Drop & Pickup", href: "/services/airport-driver-chennai" },
   { label: "Outstation Trips", href: "/services/outstation-driver-chennai" },
   { label: "Monthly Basis Driver", href: "/services/monthly-driver-chennai" },
-  { label: "Acting Driver Charges", href: "/pricing" },
 ] as const;
 
 export const FOOTER_LEGAL_LINKS: readonly NavItem[] = [

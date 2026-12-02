@@ -146,17 +146,21 @@ export default function ServicesPageClient() {
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
-                <Link
-                  href="/pricing"
-                  className="px-5 py-2.5 rounded-full bg-brand-orange hover:bg-brand-orange-hover text-white font-bold text-xs shadow-md"
-                >
-                  View Rates & Tariffs
-                </Link>
                 <a
                   href={`tel:${CONTACT_DETAILS.phoneTel}`}
-                  className="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-md transition-transform active:scale-95"
                 >
-                  Call Dispatch: {CONTACT_DETAILS.phoneDisplay}
+                  <Phone className="w-3.5 h-3.5" />
+                  <span>Call Dispatch: {CONTACT_DETAILS.phoneDisplay}</span>
+                </a>
+                <a
+                  href={CONTACT_DETAILS.whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold text-xs shadow-md transition-transform active:scale-95"
+                >
+                  <WhatsAppIcon className="w-3.5 h-3.5 fill-current" />
+                  <span>WhatsApp Us</span>
                 </a>
               </div>
             </div>

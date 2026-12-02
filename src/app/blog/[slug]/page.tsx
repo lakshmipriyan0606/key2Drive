@@ -223,7 +223,7 @@ export default async function BlogDetailPage({
                   { label: "Full-Day Driver (8 Hrs / 80 Km)", href: "/services/full-day-driver-chennai" },
                   { label: "Chennai Airport Drop & Pickup", href: "/services/airport-driver-chennai" },
                   { label: "Outstation Highway Trips", href: "/services/outstation-driver-chennai" },
-                  { label: "Acting Driver Charges & Tariffs", href: "/pricing" },
+                  { label: "Monthly Basis Driver", href: "/services/monthly-driver-chennai" },
                 ].map((item) => (
                   <Link
                     key={item.href}
