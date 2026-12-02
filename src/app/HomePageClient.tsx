@@ -418,7 +418,7 @@ export default function HomePageClient() {
               <div className="lg:col-span-5 rounded-3xl bg-brand-navy text-white overflow-hidden shadow-xl border border-white/10 flex flex-col justify-between">
                 <div className="relative h-60 sm:h-64 overflow-hidden bg-slate-900">
                   <img
-                    src="/images/chauffeur-indian.jpg"
+                    src="/images/about-driver-indian.jpg"
                     alt="Key2Drive professional acting driver in Chennai"
                     width={600}
                     height={400}

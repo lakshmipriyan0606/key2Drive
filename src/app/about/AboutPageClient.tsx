@@ -118,7 +118,7 @@ export default function AboutPageClient() {
             <div className="lg:col-span-5 relative">
               <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-white/15 bg-slate-900">
                 <img
-                  src="/images/chauffeur-indian.jpg"
+                  src="/images/about-driver-indian.jpg"
                   alt="Key2Drive verified acting driver in Chennai"
                   width={600}
                   height={450}
