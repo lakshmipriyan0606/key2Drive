@@ -17,6 +17,7 @@ import {
   X,
   Car,
   Layers,
+  BookOpen,
 } from "lucide-react";
 import BrandLogo from "@/components/ui/BrandLogo";
 
@@ -125,6 +126,7 @@ export default function AdminLayoutClient({
     { label: "Dashboard", href: "/admin", icon: LayoutDashboard },
     { label: "Bookings", href: "/admin/bookings", icon: CalendarCheck },
     { label: "Services", href: "/admin/services", icon: Layers },
+    { label: "Blogs", href: "/admin/blogs", icon: BookOpen },
     { label: "Enquiries", href: "/admin/enquiries", icon: MessageSquare },
   ];
 

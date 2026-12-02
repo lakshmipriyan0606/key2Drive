@@ -18,6 +18,7 @@ export function formatFriendlyPageName(rawPath: string): string {
   const map: Record<string, string> = {
     "/": "Home Page",
     "/about": "About Us",
+    "/blog": "Blog & Travel Guides",
     "/services": "All Services Directory",
     "/pricing": "Pricing & Tariffs",
     "/tariffs": "Pricing & Tariffs",
@@ -41,6 +42,10 @@ export function formatFriendlyPageName(rawPath: string): string {
   if (path.startsWith("/services/")) {
     const slug = path.replace("/services/", "").replace(/-/g, " ");
     return slug.replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+  if (path.startsWith("/blog/")) {
+    const slug = path.replace("/blog/", "").replace(/-/g, " ");
+    return `Blog: ${slug.replace(/\b\w/g, (c) => c.toUpperCase())}`;
   }
   return rawPath;
 }
