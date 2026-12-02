@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getPublishedBlogs } from "@/lib/blogs/blogRepository";
 
+export const dynamic = "force-dynamic";
+
 export async function GET(request: Request) {
   try {
     let posts = await getPublishedBlogs();
@@ -21,7 +23,10 @@ export async function GET(request: Request) {
         );
       }
     }
-    return NextResponse.json({ success: true, posts }, { status: 200 });
+    return NextResponse.json(
+      { success: true, posts },
+      { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (error) {
     console.error("GET /api/blogs error:", error);
     return NextResponse.json({ success: false, error: "Failed to load blogs" }, { status: 500 });

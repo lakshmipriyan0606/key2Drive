@@ -130,7 +130,7 @@ export default function AdminBlogsPage() {
   const fetchPosts = useCallback(async (isSilent = false) => {
     try {
       if (!isSilent) setLoading(true);
-      const res = await fetch("/api/admin/blogs", { cache: "no-store" });
+      const res = await fetch(`/api/admin/blogs?t=${Date.now()}`, { cache: "no-store" });
       const data = await res.json();
       if (data.success && Array.isArray(data.posts)) {
         setPosts(data.posts);
@@ -365,14 +365,15 @@ export default function AdminBlogsPage() {
 
   const handleConfirmDelete = async () => {
     if (!deleteTarget) return;
+    const targetId = deleteTarget.id;
     try {
       setDeleting(true);
-      const res = await fetch(`/api/admin/blogs/${deleteTarget.id}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/blogs/${targetId}`, { method: "DELETE" });
       const data = await res.json();
       if (data.success) {
+        setPosts((prev) => prev.filter((p) => p.id !== targetId));
         toast.success("Article deleted.");
         setDeleteTarget(null);
-        fetchPosts(true);
       } else {
         toast.error(data.error || "Delete failed");
       }

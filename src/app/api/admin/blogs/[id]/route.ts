@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { deleteBlogPost, getBlogById, updateBlogPost } from "@/lib/blogs/blogRepository";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(
   request: Request,
@@ -16,7 +19,10 @@ export async function GET(
     if (!post) {
       return NextResponse.json({ success: false, error: "Blog post not found" }, { status: 404 });
     }
-    return NextResponse.json({ success: true, post }, { status: 200 });
+    return NextResponse.json(
+      { success: true, post },
+      { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (error) {
     console.error("GET /api/admin/blogs/[id] error:", error);
     return NextResponse.json({ success: false, error: "Failed to load blog post" }, { status: 500 });
@@ -74,7 +80,18 @@ export async function PUT(
       return NextResponse.json({ success: false, error: "Blog post not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true, post }, { status: 200 });
+    try {
+      revalidatePath("/blog");
+      revalidatePath(`/blog/${post.slug}`);
+      revalidatePath("/sitemap.xml");
+    } catch {
+      // Non-blocking outside Next request context
+    }
+
+    return NextResponse.json(
+      { success: true, post },
+      { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (error) {
     console.error("PUT /api/admin/blogs/[id] error:", error);
     return NextResponse.json({ success: false, error: "Failed to update blog post" }, { status: 500 });
@@ -92,12 +109,24 @@ export async function DELETE(
     }
 
     const { id } = await params;
+    const existing = await getBlogById(id);
     const deleted = await deleteBlogPost(id);
     if (!deleted) {
       return NextResponse.json({ success: false, error: "Blog post not found" }, { status: 404 });
     }
 
-    return NextResponse.json({ success: true }, { status: 200 });
+    try {
+      revalidatePath("/blog");
+      if (existing?.slug) revalidatePath(`/blog/${existing.slug}`);
+      revalidatePath("/sitemap.xml");
+    } catch {
+      // Non-blocking outside Next request context
+    }
+
+    return NextResponse.json(
+      { success: true, deletedId: id },
+      { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (error) {
     console.error("DELETE /api/admin/blogs/[id] error:", error);
     return NextResponse.json({ success: false, error: "Failed to delete blog post" }, { status: 500 });

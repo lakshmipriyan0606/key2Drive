@@ -253,12 +253,24 @@ export async function ensureBlogTable(): Promise<void> {
       `CREATE INDEX IF NOT EXISTS idx_blog_posts_status ON blog_posts(status, published_at);`
     );
 
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS blog_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+    `);
+
+    const seededFlagRows = await prisma.$queryRawUnsafe<{ value: string }[]>(
+      `SELECT value FROM blog_meta WHERE key = 'seeded_v1' LIMIT 1`
+    ).catch(() => []);
+    const alreadySeeded = seededFlagRows.length > 0;
+
     const countRows = await prisma.$queryRawUnsafe<{ cnt: number | bigint }[]>(
       `SELECT COUNT(*) as cnt FROM blog_posts`
     );
     const total = Number(countRows[0]?.cnt ?? 0);
 
-    if (total === 0) {
+    if (!alreadySeeded && total === 0) {
       const now = new Date().toISOString();
       for (const post of DEFAULT_SEED_POSTS) {
         await prisma.$executeRawUnsafe(
@@ -290,6 +302,12 @@ export async function ensureBlogTable(): Promise<void> {
           now
         );
       }
+    }
+
+    if (!alreadySeeded) {
+      await prisma.$executeRawUnsafe(
+        `INSERT OR IGNORE INTO blog_meta (key, value) VALUES ('seeded_v1', '1')`
+      );
     }
 
     blogTableInitialized = true;

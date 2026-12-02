@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Search,
@@ -29,9 +29,27 @@ function formatArticleDate(iso: string): string {
   }
 }
 
-export default function BlogListClient({ posts }: { posts: BlogPostItem[] }) {
+export default function BlogListClient({ posts: initialPosts }: { posts: BlogPostItem[] }) {
+  const [posts, setPosts] = useState<BlogPostItem[]>(initialPosts);
   const [search, setSearch] = useState<string>("");
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
+
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/blogs?t=${Date.now()}`, { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (active && data?.success && Array.isArray(data.posts)) {
+          setPosts(data.posts);
+        }
+      })
+      .catch(() => {
+        // Keep SSR posts on transient fetch failure
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const filteredPosts = useMemo(() => {
     return posts.filter((post) => {

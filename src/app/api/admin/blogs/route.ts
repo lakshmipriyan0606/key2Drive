@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { createBlogPost, getAllAdminBlogs } from "@/lib/blogs/blogRepository";
+
+export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
@@ -34,7 +37,10 @@ export async function GET(request: Request) {
       }
     }
 
-    return NextResponse.json({ success: true, posts }, { status: 200 });
+    return NextResponse.json(
+      { success: true, posts },
+      { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } }
+    );
   } catch (error) {
     console.error("GET /api/admin/blogs error:", error);
     return NextResponse.json({ success: false, error: "Failed to fetch blog posts" }, { status: 500 });
@@ -83,6 +89,14 @@ export async function POST(request: Request) {
       focusKeyword: body.focusKeyword,
       publishedAt: body.publishedAt,
     });
+
+    try {
+      revalidatePath("/blog");
+      revalidatePath(`/blog/${post.slug}`);
+      revalidatePath("/sitemap.xml");
+    } catch {
+      // Non-blocking outside Next request context (e.g. unit tests)
+    }
 
     return NextResponse.json({ success: true, post }, { status: 201 });
   } catch (error) {
