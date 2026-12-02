@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, ArrowRight, Phone } from "lucide-react";
+import { motion, useReducedMotion } from "framer-motion";
+import { ArrowRight, Phone } from "lucide-react";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import BrandLogo from "@/components/ui/BrandLogo";
 import MobileNav from "@/components/layout/MobileNav";
@@ -76,7 +77,11 @@ export default function Header() {
                   >
                     <span>{item.label}</span>
                     {active && (
-                      <span className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-orange rounded-full" />
+                      <motion.span
+                        layoutId="activeNavIndicator"
+                        className="absolute bottom-0 left-0 right-0 h-0.5 bg-brand-orange rounded-full"
+                        transition={{ type: "spring", stiffness: 380, damping: 30 }}
+                      />
                     )}
                   </Link>
                 );
@@ -85,21 +90,25 @@ export default function Header() {
 
             {/* Right Action: 3-Way Reach (WhatsApp, Call, Book - Visible on lg: 1024px and above) */}
             <div className="hidden lg:flex items-center gap-2.5 xl:gap-3 shrink-0">
-              <a
+              <motion.a
                 href={CONTACT_DETAILS.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold shadow-xs transition-[background-color,transform] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy"
+                whileHover={{ y: -1, scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy"
                 title="Chat on WhatsApp"
                 aria-label="Chat on WhatsApp"
               >
                 <WhatsAppIcon className="w-3.5 h-3.5 fill-current shrink-0" />
                 <span>WhatsApp</span>
-              </a>
+              </motion.a>
 
-              <a
+              <motion.a
                 href={`tel:${CONTACT_DETAILS.phoneTel}`}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-brand-orange hover:bg-amber-500/25 text-xs font-bold transition-[background-color,color] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy tabular-nums"
+                whileHover={{ y: -1, scale: 1.02 }}
+                whileTap={{ scale: 0.97 }}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-brand-orange hover:bg-amber-500/25 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy tabular-nums"
                 title="Call Now for Instant Driver Dispatch"
                 aria-label={`Call Key2Drive dispatch at ${CONTACT_DETAILS.phoneDisplay}`}
               >
@@ -110,7 +119,7 @@ export default function Header() {
                     : <span className="text-white font-semibold" translate="no">{CONTACT_DETAILS.phoneDisplay}</span>
                   </span>
                 </span>
-              </a>
+              </motion.a>
 
               <Link href="/book">
                 <ButtonMotion
@@ -126,26 +135,28 @@ export default function Header() {
 
             {/* Mobile & Tablet Actions (Visible below lg: < 1024px) */}
             <div className="flex lg:hidden items-center gap-1.5 sm:gap-2 shrink-0">
-              <a
+              <motion.a
                 href={`tel:${CONTACT_DETAILS.phoneTel}`}
+                whileTap={{ scale: 0.95 }}
                 className="w-9 h-9 sm:w-auto sm:px-3 sm:py-1.5 rounded-xl bg-amber-500/15 text-brand-orange border border-amber-500/30 flex items-center justify-center sm:gap-1 text-xs font-bold hover:bg-amber-500/25 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange tabular-nums shrink-0"
                 aria-label={`Call dispatch at ${CONTACT_DETAILS.phoneDisplay}`}
                 title="Call Now"
               >
                 <Phone className="w-3.5 h-3.5 text-brand-orange shrink-0" aria-hidden="true" />
                 <span className="hidden sm:inline">Call</span>
-              </a>
+              </motion.a>
 
-              <a
+              <motion.a
                 href={CONTACT_DETAILS.whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                whileTap={{ scale: 0.95 }}
                 className="w-9 h-9 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white flex items-center justify-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 shrink-0 shadow-xs"
                 aria-label="WhatsApp Dispatch"
                 title="Chat on WhatsApp"
               >
                 <WhatsAppIcon className="w-4 h-4 fill-current" />
-              </a>
+              </motion.a>
 
               <Link href="/book" className="hidden sm:inline-flex shrink-0">
                 <ButtonMotion
@@ -157,6 +168,7 @@ export default function Header() {
                 </ButtonMotion>
               </Link>
 
+              {/* Animated Hamburger / X Morph Toggle Button */}
               <button
                 ref={menuButtonRef}
                 type="button"
@@ -165,7 +177,23 @@ export default function Header() {
                 aria-label={isMobileNavOpen ? "Close navigation menu" : "Open navigation menu"}
                 aria-expanded={isMobileNavOpen}
               >
-                {isMobileNavOpen ? <X className="w-5 h-5" aria-hidden="true" /> : <Menu className="w-5 h-5" aria-hidden="true" />}
+                <div className="w-4 h-4 flex flex-col justify-center items-center gap-[4px] relative" aria-hidden="true">
+                  <motion.span
+                    animate={isMobileNavOpen ? { rotate: 45, y: 6 } : { rotate: 0, y: 0 }}
+                    transition={{ duration: 0.2, ease: "easeOut" }}
+                    className="w-4 h-[2px] bg-white rounded-full block origin-center"
+                  />
+                  <motion.span
+                    animate={isMobileNavOpen ? { opacity: 0, scaleX: 0 } : { opacity: 1, scaleX: 1 }}
+                    transition={{ duration: 0.15, ease: "linear" }}
+                    className="w-4 h-[2px] bg-white rounded-full block origin-center"
+                  />
+                  <motion.span
+                    animate={isMobileNavOpen ? { rotate: -45, y: -6 } : { rotate: 0, y: 0 }}
+                    transition={{ duration: 0.2, ease: "easeOut" }}
+                    className="w-4 h-[2px] bg-white rounded-full block origin-center"
+                  />
+                </div>
               </button>
             </div>
           </div>

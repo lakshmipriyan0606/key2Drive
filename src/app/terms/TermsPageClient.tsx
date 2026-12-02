@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { motion, AnimatePresence } from "framer-motion";
 import {
   ChevronDown,
   AlertTriangle,
@@ -9,6 +10,8 @@ import {
   ShieldCheck,
   CheckCircle2,
 } from "lucide-react";
+import { accordionContentVariants } from "@/lib/motion/variants";
+import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 
 interface TermSection {
   id: number;
@@ -116,31 +119,32 @@ export default function TermsPageClient() {
 
   return (
     <div className="flex flex-col min-h-screen bg-brand-warm-bg">
+      <PageBreadcrumb items={[{ label: "Home", href: "/" }, { label: "Terms & Conditions" }]} />
+
       {/* Editorial Hero Header matching Reference Design */}
-      <section className="bg-brand-navy text-white relative overflow-hidden py-14 sm:py-20 border-b border-brand-navy-deep">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+      <section className="bg-brand-navy text-white relative overflow-hidden py-10 sm:py-14 border-b border-brand-navy-deep">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
             {/* Title & subtitle */}
             <div className="md:col-span-8 space-y-3">
               <h1 className="text-3xl sm:text-5xl font-black tracking-tight text-white leading-tight text-balance">
-                Terms & Conditions | Service & Cancellation Policy
+                Terms &amp; Conditions | Service &amp; Cancellation Policy
               </h1>
-              <p className="text-white/70 text-base sm:text-lg max-w-xl leading-relaxed font-normal">
+              <p className="text-white/75 text-sm sm:text-base max-w-2xl leading-relaxed font-normal">
                 Review the terms and conditions, cancellation policy, night allowances, and service guidelines for Key2Drive acting driver services in Tamil Nadu.
               </p>
             </div>
 
-            {/* Right legal visual */}
+            {/* Right legal summary card */}
             <div className="md:col-span-4 hidden md:block">
-              <div className="relative rounded-2xl overflow-hidden shadow-2xl border border-white/10 aspect-[4/3]">
-                <img
-                  src="https://images.unsplash.com/photo-1450133064473-71024230f91b?q=80&w=800&auto=format&fit=crop"
-                  alt="Key2Drive Legal Terms & Conditions"
-                  width={400}
-                  height={300}
-                  className="w-full h-full object-cover object-center"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-brand-navy/70 via-transparent to-transparent pointer-events-none" aria-hidden="true" />
+              <div className="rounded-2xl bg-white/5 border border-white/15 p-5 space-y-3 backdrop-blur-sm text-left">
+                <div className="w-10 h-10 rounded-xl bg-brand-orange/20 text-brand-orange flex items-center justify-center">
+                  <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+                </div>
+                <div className="text-sm font-bold text-white">Clear &amp; Transparent Policies</div>
+                <p className="text-xs text-white/75 leading-relaxed">
+                  Fair cancellation windows, clear waiting grace periods, and zero hidden charges across all Chennai &amp; outstation trips.
+                </p>
               </div>
             </div>
           </div>
@@ -192,24 +196,32 @@ export default function TermsPageClient() {
                   />
                 </button>
 
-                {/* Accordion Content */}
-                {isExpanded && (
-                  <div
-                    id={`terms-panel-${section.id}`}
-                    role="region"
-                    aria-labelledby={`terms-btn-${section.id}`}
-                    className="px-6 pb-5 pt-1 border-t border-brand-border/60 bg-brand-warm-bg/30 space-y-2"
-                  >
-                    {section.content.map((paragraph, idx) => (
-                      <p
-                        key={idx}
-                        className="text-xs sm:text-sm text-secondary-text leading-relaxed"
-                      >
-                        {paragraph}
-                      </p>
-                    ))}
-                  </div>
-                )}
+                {/* Accordion Content with Framer Motion */}
+                <AnimatePresence initial={false}>
+                  {isExpanded && (
+                    <motion.div
+                      id={`terms-panel-${section.id}`}
+                      role="region"
+                      aria-labelledby={`terms-btn-${section.id}`}
+                      initial="collapsed"
+                      animate="expanded"
+                      exit="collapsed"
+                      variants={accordionContentVariants}
+                      className="overflow-hidden"
+                    >
+                      <div className="px-6 pb-5 pt-2 border-t border-brand-border/60 bg-brand-warm-bg/30 space-y-2">
+                        {section.content.map((paragraph, idx) => (
+                          <p
+                            key={idx}
+                            className="text-xs sm:text-sm text-secondary-text leading-relaxed"
+                          >
+                            {paragraph}
+                          </p>
+                        ))}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             );
           })}

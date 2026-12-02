@@ -72,9 +72,9 @@ export default function HeroVideoPlayer() {
   };
 
   return (
-    <div className="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl group bg-brand-navy-deep">
-      {/* 1. Automotive Video Clip with Fallback Poster */}
-      <div className="relative w-full h-[280px] sm:h-[380px] lg:h-[450px] overflow-hidden bg-brand-navy">
+    <div className="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl group bg-brand-navy-deep isolate transform-gpu">
+      {/* 1. Automotive Video Clip with Fallback Poster strictly positioned within card bounds */}
+      <div className="relative w-full h-[280px] sm:h-[380px] lg:h-[450px] overflow-hidden rounded-3xl isolate">
         <video
           ref={videoRef}
           autoPlay
@@ -83,7 +83,7 @@ export default function HeroVideoPlayer() {
           playsInline
           onLoadedData={() => setIsLoaded(true)}
           poster="/images/chauffeur-indian.jpg"
-          className="w-full h-full object-cover object-center transition-transform duration-700 group-hover:scale-105"
+          className="absolute inset-0 w-full h-full object-cover object-center rounded-3xl transition-transform duration-700 group-hover:scale-105 pointer-events-auto"
         >
           <source src="/videos/heroclip.mp4" type="video/mp4" />
         </video>
@@ -94,14 +94,14 @@ export default function HeroVideoPlayer() {
           alt="Professional Indian Acting Driver for Personal Cars"
           width={800}
           height={450}
-          className={`absolute inset-0 w-full h-full object-cover object-center transition-opacity duration-500 pointer-events-none ${
+          className={`absolute inset-0 w-full h-full object-cover object-center rounded-3xl transition-opacity duration-500 pointer-events-none ${
             isLoaded ? "opacity-0" : "opacity-100"
           }`}
           loading="eager"
         />
 
         {/* Gradient dark overlays for cinematic depth and contrast */}
-        <div className="absolute inset-0 bg-gradient-to-t from-brand-navy via-brand-navy/30 to-transparent opacity-80 pointer-events-none" aria-hidden="true" />
+        <div className="absolute inset-0 rounded-3xl bg-gradient-to-t from-brand-navy via-brand-navy/30 to-transparent opacity-80 pointer-events-none" aria-hidden="true" />
       </div>
 
       {/* 2. Top-right Video Player Controls (Play/Pause, Mute/Unmute, Restart) */}
@@ -140,22 +140,6 @@ export default function HeroVideoPlayer() {
         >
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
-      </div>
-
-      {/* 3. Bottom Floating Glass Pill Bar (Indian Acting Driver & Car Specialists) */}
-      <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 p-3 sm:p-4 rounded-xl sm:rounded-2xl bg-[#11243D]/90 backdrop-blur-md border border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs shadow-xl z-20">
-        <div className="min-w-0">
-          <span className="text-white font-heading font-bold text-xs sm:text-sm block leading-tight truncate">
-            Swift, Innova, Creta & Luxury Cars
-          </span>
-          <span className="text-brand-orange text-[10px] sm:text-[11px] font-sans font-medium block">
-            Manual & Automatic Specialists
-          </span>
-        </div>
-        <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full bg-emerald-500/20 text-emerald-400 font-bold border border-emerald-500/30 font-sans text-[10px] sm:text-xs flex items-center gap-1.5 shrink-0 self-start sm:self-auto">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span>24/7 Doorstep Ready</span>
-        </span>
       </div>
     </div>
   );

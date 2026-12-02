@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion, useReducedMotion } from "framer-motion";
 import {
   Phone,
   Mail,
@@ -34,7 +35,13 @@ export default function Footer() {
       {/* EXECUTIVE MIDNIGHT FOOTER */}
       <div className="bg-[#070D16] border-t border-white/10 py-14 sm:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, margin: "-40px" }}
+            transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8"
+          >
             {/* Column 1: Brand & Value Proposition (4 cols on lg) */}
             <div className="lg:col-span-4 space-y-5">
               <Link
@@ -205,7 +212,7 @@ export default function Footer() {
                 </div>
               </address>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
 

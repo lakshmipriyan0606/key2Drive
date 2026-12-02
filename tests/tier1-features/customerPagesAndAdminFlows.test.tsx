@@ -64,7 +64,7 @@ describe('Tier 1: Customer Website Pages & Admin Portal', () => {
     it('renders structured legal sections with pending client review notice', () => {
       render(<TermsPage />);
 
-      expect(screen.getByText(/Terms & Conditions/i)).toBeDefined();
+      expect(screen.getByRole('heading', { level: 1, name: /Terms & Conditions/i })).toBeDefined();
       expect(screen.getAllByText(/Pending Client Review/i).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/Booking Conditions/i).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/Payment Terms/i).length).toBeGreaterThan(0);

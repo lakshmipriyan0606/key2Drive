@@ -11,17 +11,18 @@ export interface NavItem {
 
 export const MAIN_NAV_ITEMS: readonly NavItem[] = [
   { label: "Home", href: "/" },
+  { label: "About", href: "/about" },
   { label: "Services", href: "/services" },
   { label: "Contact", href: "/contact" },
 ] as const;
 
 export const FOOTER_SERVICE_LINKS: readonly NavItem[] = [
-  { label: "Hourly City Driver", href: "/services#hourly" },
-  { label: "Full-Day Driver", href: "/services#full-day" },
-  { label: "Airport Transfers", href: "/services#airport" },
-  { label: "Outstation Journeys", href: "/services#outstation" },
-  { label: "Corporate Drivers", href: "/services#corporate" },
-  { label: "Personal Driver", href: "/services#personal" },
+  { label: "Hourly Acting Driver", href: "/services/hourly-driver-chennai" },
+  { label: "Full-Day Driver", href: "/services/full-day-driver-chennai" },
+  { label: "Airport Drop & Pickup", href: "/services/airport-driver-chennai" },
+  { label: "Outstation Trips", href: "/services/outstation-driver-chennai" },
+  { label: "Monthly Basis Driver", href: "/services/monthly-driver-chennai" },
+  { label: "Acting Driver Charges", href: "/pricing" },
 ] as const;
 
 export const FOOTER_LEGAL_LINKS: readonly NavItem[] = [

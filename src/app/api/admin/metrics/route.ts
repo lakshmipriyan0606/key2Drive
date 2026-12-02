@@ -2,7 +2,16 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/db';
 import { getAdminSession } from '@/lib/auth';
 
-export async function GET() {
+function getMetricsCutoff(range: string | null): Date | null {
+  const now = new Date();
+  const utcTodayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0));
+  if (range === 'today') return utcTodayStart;
+  if (range === '7d') return new Date(utcTodayStart.getTime() - 6 * 86400000);
+  if (range === '30d') return new Date(utcTodayStart.getTime() - 29 * 86400000);
+  return null;
+}
+
+export async function GET(request: Request) {
   try {
     const session = await getAdminSession();
     if (!session) {
@@ -10,6 +19,9 @@ export async function GET() {
     }
 
     const now = new Date();
+    const rawRange = request ? new URL(request.url).searchParams.get('range') : null;
+    const cutoff = getMetricsCutoff(rawRange);
+    const createdAtFilter = cutoff ? { createdAt: { gte: cutoff } } : {};
 
     const [
       totalBookings,
@@ -26,30 +38,32 @@ export async function GET() {
       recentBookings,
       recentEnquiries,
     ] = await Promise.all([
-      prisma.booking.count(),
-      prisma.booking.count({ where: { status: 'REQUESTED' } }),
-      prisma.booking.count({ where: { status: 'CONFIRMED' } }),
-      prisma.booking.count({ where: { status: 'COMPLETED' } }),
-      prisma.booking.count({ where: { status: 'CANCELLED' } }),
-      prisma.booking.count({ where: { status: 'REJECTED' } }),
+      prisma.booking.count({ where: createdAtFilter }),
+      prisma.booking.count({ where: { ...createdAtFilter, status: 'REQUESTED' } }),
+      prisma.booking.count({ where: { ...createdAtFilter, status: 'CONFIRMED' } }),
+      prisma.booking.count({ where: { ...createdAtFilter, status: 'COMPLETED' } }),
+      prisma.booking.count({ where: { ...createdAtFilter, status: 'CANCELLED' } }),
+      prisma.booking.count({ where: { ...createdAtFilter, status: 'REJECTED' } }),
       prisma.booking.count({
         where: {
+          ...createdAtFilter,
           status: 'CONFIRMED',
           pickupDateTime: { gte: now },
         },
       }),
       prisma.booking.aggregate({
-        where: { status: 'COMPLETED' },
+        where: { ...createdAtFilter, status: 'COMPLETED' },
         _sum: {
           finalAmount: true,
           estimatedAmount: true,
         },
       }),
-      prisma.enquiry.count(),
-      prisma.enquiry.count({ where: { status: 'PENDING' } }),
-      prisma.enquiry.count({ where: { isResolved: true } }),
+      prisma.enquiry.count({ where: createdAtFilter }),
+      prisma.enquiry.count({ where: { ...createdAtFilter, status: 'PENDING' } }),
+      prisma.enquiry.count({ where: { ...createdAtFilter, isResolved: true } }),
       prisma.booking.findMany({
-        take: 5,
+        where: createdAtFilter,
+        take: 10,
         orderBy: { createdAt: 'desc' },
         select: {
           id: true,
@@ -64,11 +78,13 @@ export async function GET() {
         },
       }),
       prisma.enquiry.findMany({
-        take: 5,
+        where: createdAtFilter,
+        take: 10,
         orderBy: { createdAt: 'desc' },
         select: {
           id: true,
           name: true,
+          phone: true,
           subject: true,
           status: true,
           isResolved: true,

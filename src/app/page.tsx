@@ -10,17 +10,17 @@ import {
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Acting Driver Service in Tamil Nadu | Key2Drive",
+    absolute: "Acting Driver in Chennai | Verified Car Drivers | Key2Drive",
   },
   description:
-    "Professional acting driver and call driver services across Tamil Nadu. Book experienced drivers for your personal car with Key2Drive.",
+    "Hire a verified acting driver in Chennai for your own car. Hourly, full-day, airport and outstation. 24/7 service, no surge pricing. Call or WhatsApp now.",
   alternates: {
     canonical: "https://www.key2drivers.in",
   },
   openGraph: {
-    title: "Acting Driver Service in Tamil Nadu | Key2Drive",
+    title: "Acting Driver in Chennai | Verified Car Drivers | Key2Drive",
     description:
-      "Professional acting driver and call driver services across Tamil Nadu. Book experienced drivers for your personal car with Key2Drive.",
+      "Hire a verified acting driver in Chennai for your own car. Hourly, full-day, airport and outstation. 24/7 service, no surge pricing. Call or WhatsApp now.",
     url: "https://www.key2drivers.in",
     siteName: "Key2Drive",
     locale: "en_IN",
@@ -30,15 +30,15 @@ export const metadata: Metadata = {
         url: "/images/chauffeur-indian.jpg",
         width: 1376,
         height: 768,
-        alt: "Key2Drive Professional Acting Driver Services in Tamil Nadu",
+        alt: "Acting Driver in Chennai for Your Own Car | Key2Drive",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Acting Driver Service in Tamil Nadu | Key2Drive",
+    title: "Acting Driver in Chennai | Verified Car Drivers | Key2Drive",
     description:
-      "Professional acting driver and call driver services across Tamil Nadu. Book experienced drivers for your personal car with Key2Drive.",
+      "Hire a verified acting driver in Chennai for your own car. Hourly, full-day, airport and outstation. 24/7 service, no surge pricing. Call or WhatsApp now.",
     images: ["/images/chauffeur-indian.jpg"],
   },
 };

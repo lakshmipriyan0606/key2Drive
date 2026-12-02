@@ -156,4 +156,77 @@ describe('Visitor Telemetry & Live Analytics Integration Suite', () => {
     await prisma.$executeRawUnsafe(`DELETE FROM analytics_events WHERE visitor_id = ?`, multiDayVisitorId);
     await prisma.$executeRawUnsafe(`DELETE FROM analytics_visitors WHERE visitor_id = ?`, multiDayVisitorId);
   });
+
+  it('resolves same-user incognito/cleared-cookie visits to the canonical visitorId via fingerprint and computes date-wise uniques', async () => {
+    const fp = `fp_test_suite_${Date.now().toString(16)}`;
+    const firstId = `K2D-261202-TST1${Math.random().toString(36).substring(2, 4).toUpperCase()}`;
+    const secondId = `K2D-261202-TST2${Math.random().toString(36).substring(2, 4).toUpperCase()}`;
+
+    // First visit
+    const res1 = await trackPOST(
+      new Request('http://localhost:3000/api/analytics/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          visitorId: firstId,
+          fingerprint: fp,
+          eventType: 'pageview',
+          page: '/',
+          device: 'Desktop',
+          browser: 'Chrome',
+          os: 'Windows',
+        }),
+      })
+    );
+    const json1 = await res1.json();
+    expect(json1.success).toBe(true);
+    expect(json1.canonicalVisitorId).toBe(firstId);
+
+    // Second visit from same device/fingerprint with a fresh incognito local ID
+    const res2 = await trackPOST(
+      new Request('http://localhost:3000/api/analytics/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          visitorId: secondId,
+          fingerprint: fp,
+          eventType: 'pageview',
+          page: '/pricing',
+          device: 'Desktop',
+          browser: 'Chrome',
+          os: 'Windows',
+        }),
+      })
+    );
+    const json2 = await res2.json();
+    expect(json2.success).toBe(true);
+    expect(json2.canonicalVisitorId).toBe(firstId);
+
+    const analyticsRes = await analyticsGET(
+      new Request('http://localhost:3000/api/admin/analytics?range=7d', {
+        method: 'GET',
+        headers: { Cookie: adminCookie },
+      })
+    );
+    const statsJson = await analyticsRes.json();
+    expect(statsJson.success).toBe(true);
+
+    const mergedClient = statsJson.stats.uniqueClients.find((c: any) => c.visitorId === firstId);
+    const duplicateClient = statsJson.stats.uniqueClients.find((c: any) => c.visitorId === secondId);
+    expect(mergedClient).toBeDefined();
+    expect(duplicateClient).toBeUndefined();
+    expect(mergedClient.pageViewsCount).toBe(2);
+    expect(mergedClient.displayId).toBe(firstId);
+
+    const todaySummary = statsJson.stats.dayWiseSummaries[0];
+    expect(todaySummary).toBeDefined();
+    expect(Array.isArray(todaySummary.dateVisitors)).toBe(true);
+    const dateEntry = todaySummary.dateVisitors.find((d: any) => d.visitorId === firstId);
+    expect(dateEntry).toBeDefined();
+    expect(dateEntry.pageViewsCount).toBe(2);
+
+    // Cleanup
+    await prisma.$executeRawUnsafe(`DELETE FROM analytics_events WHERE visitor_id IN (?, ?)`, firstId, secondId);
+    await prisma.$executeRawUnsafe(`DELETE FROM analytics_visitors WHERE visitor_id IN (?, ?)`, firstId, secondId);
+  });
 });

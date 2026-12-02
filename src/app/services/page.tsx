@@ -5,17 +5,17 @@ import { getServiceSchema, getBreadcrumbSchema } from "@/lib/seo/schema";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Acting Driver Services | Hourly, Daily & Outstation | Key2Drive",
+    absolute: "Car Driver Services in Chennai | Key2Drive",
   },
   description:
-    "Explore Key2Drive acting driver services, including hourly, full-day and outstation driving. Find a suitable driver for your car.",
+    "Compare Key2Drive driver services in Chennai: hourly, full-day, airport, outstation, monthly and corporate drivers for your own car.",
   alternates: {
     canonical: "https://www.key2drivers.in/services",
   },
   openGraph: {
-    title: "Acting Driver Services | Hourly, Daily & Outstation | Key2Drive",
+    title: "Car Driver Services in Chennai | Key2Drive",
     description:
-      "Explore Key2Drive acting driver services, including hourly, full-day and outstation driving. Find a suitable driver for your car.",
+      "Compare Key2Drive driver services in Chennai: hourly, full-day, airport, outstation, monthly and corporate drivers for your own car.",
     url: "https://www.key2drivers.in/services",
     siteName: "Key2Drive",
     locale: "en_IN",
@@ -25,15 +25,15 @@ export const metadata: Metadata = {
         url: "/images/chauffeur-indian.jpg",
         width: 1376,
         height: 768,
-        alt: "Acting Driver Services | Hourly, Daily & Outstation | Key2Drive",
+        alt: "Car Driver Services in Chennai - Key2Drive Hub",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Acting Driver Services | Hourly, Daily & Outstation | Key2Drive",
+    title: "Car Driver Services in Chennai | Key2Drive",
     description:
-      "Explore Key2Drive acting driver services, including hourly, full-day and outstation driving. Find a suitable driver for your car.",
+      "Compare Key2Drive driver services in Chennai: hourly, full-day, airport, outstation, monthly and corporate drivers for your own car.",
     images: ["/images/chauffeur-indian.jpg"],
   },
 };

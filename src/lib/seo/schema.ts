@@ -112,60 +112,131 @@ export function getServiceSchema() {
     "@context": "https://schema.org",
     "@type": "Service",
     "@id": `${BASE_URL}/#service`,
-    name: "Acting Driver Service in Tamil Nadu",
+    name: "Acting Driver in Chennai for Your Own Car",
     serviceType: "Acting Driver and Call Driver Services for Personal Cars",
     provider: {
       "@id": `${BASE_URL}/#organization`,
     },
-    areaServed: {
-      "@type": "AdministrativeArea",
-      name: "Tamil Nadu",
-    },
+    areaServed: [
+      {
+        "@type": "City",
+        name: "Chennai",
+      },
+      {
+        "@type": "AdministrativeArea",
+        name: "Tamil Nadu",
+      },
+    ],
     description:
-      "Professional acting driver and call driver services across Tamil Nadu. Book background-verified drivers for hourly city errands, full day travel, airport transfers, and outstation trips in your personal car.",
+      "Hire a verified acting driver in Chennai for your own car. Hourly, full-day, airport and outstation. 24/7 service, no surge pricing.",
     hasOfferCatalog: {
       "@type": "OfferCatalog",
-      name: "Acting Driver Services Catalog",
+      name: "Chennai Acting Driver Services Catalog",
       itemListElement: [
         {
           "@type": "Offer",
           itemOffered: {
             "@type": "Service",
-            name: "Hourly Acting Driver",
+            name: "Hourly Acting Driver in Chennai",
+            url: `${BASE_URL}/services/hourly-driver-chennai`,
             description:
-              "Convenient hourly acting driver to drive your personal car with zero parking or traffic stress.",
+              "Book a verified hourly acting driver in Chennai for shopping, hospital visits and city trips in your own car. 24/7 dispatch.",
           },
         },
         {
           "@type": "Offer",
           itemOffered: {
             "@type": "Service",
-            name: "Full Day Driver",
+            name: "Full Day Driver in Chennai",
+            url: `${BASE_URL}/services/full-day-driver-chennai`,
             description:
-              "Dedicated personal driver for your entire day with unlimited city stops across the city.",
+              "Hire a full-day driver in Chennai for your own car: 8 hours, 80 km, unlimited city stops. Verified drivers, 24/7 booking.",
           },
         },
         {
           "@type": "Offer",
           itemOffered: {
             "@type": "Service",
-            name: "Airport Transfer Driver",
+            name: "Chennai Airport Drop & Pickup Driver",
+            url: `${BASE_URL}/services/airport-driver-chennai`,
             description:
-              "On-time doorstep pickup and airport terminal transfer with flight tracking.",
+              "Book a verified driver for your own car for Chennai Airport (MAA) drop and pickup with flight tracking.",
           },
         },
         {
           "@type": "Offer",
           itemOffered: {
             "@type": "Service",
-            name: "Outstation Acting Driver",
+            name: "Outstation Acting Driver Chennai",
+            url: `${BASE_URL}/services/outstation-driver-chennai`,
             description:
-              "Experienced long-distance driver for weekend getaways and intercity highway travel.",
+              "Hire an experienced outstation driver in Chennai for your own car: weekend trips, temple tours, Pondicherry, Bangalore, and highway travel.",
+          },
+        },
+        {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: "Monthly Basis Driver in Chennai",
+            url: `${BASE_URL}/services/monthly-driver-chennai`,
+            description:
+              "Hire a verified monthly basis driver in Chennai for your car. Fixed hours, replacement driver when on leave.",
           },
         },
       ],
     },
   };
+}
+
+export interface DedicatedServiceSchemaParams {
+  name: string;
+  description: string;
+  url: string;
+  serviceType?: string;
+  price?: string;
+}
+
+export function getDedicatedServiceSchema({
+  name,
+  description,
+  url,
+  serviceType = "Acting Driver Service",
+  price,
+}: DedicatedServiceSchemaParams) {
+  const schema: Record<string, any> = {
+    "@context": "https://schema.org",
+    "@type": "Service",
+    "@id": `${url}#service`,
+    name,
+    serviceType,
+    url,
+    description,
+    provider: {
+      "@id": `${BASE_URL}/#organization`,
+    },
+    areaServed: [
+      {
+        "@type": "City",
+        name: "Chennai",
+      },
+      {
+        "@type": "AdministrativeArea",
+        name: "Tamil Nadu",
+      },
+    ],
+  };
+
+  if (price) {
+    schema.offers = {
+      "@type": "Offer",
+      price,
+      priceCurrency: "INR",
+      url,
+      availability: "https://schema.org/InStock",
+    };
+  }
+
+  return schema;
 }
 
 export interface BreadcrumbItem {

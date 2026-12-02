@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import { motion } from "framer-motion";
 import { toast } from "sonner";
 import {
   Phone,
@@ -16,8 +17,11 @@ import {
   ArrowUpRight,
 } from "lucide-react";
 import ButtonMotion from "@/components/ui/ButtonMotion";
+import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import { CONTACT_DETAILS } from "@/lib/constants/navigation";
+import { fadeUpVariants } from "@/lib/motion/variants";
+import { trackAction } from "@/lib/analytics/tracker";
 
 export default function ContactPageClient() {
   const [formData, setFormData] = useState({
@@ -87,6 +91,7 @@ export default function ContactPageClient() {
         throw new Error(data.error || "Failed to submit enquiry.");
       }
 
+      trackAction("submit_enquiry", formData.subject || "Enquiry Submitted");
       toast.success("Enquiry received! Our team will contact you shortly.");
       setSubmittedEnquiry({
         id: data.enquiryId,
@@ -109,10 +114,17 @@ export default function ContactPageClient() {
   };
 
   return (
-    <div className="flex flex-col min-h-screen bg-brand-warm-bg py-12 sm:py-20">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div className="flex flex-col min-h-screen bg-brand-warm-bg">
+      <PageBreadcrumb items={[{ label: "Home", href: "/" }, { label: "Contact" }]} />
+      <div className="py-8 sm:py-14 flex-1">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Main Split Contact Card matching Reference Design */}
-        <div className="bg-white rounded-3xl border border-brand-border overflow-hidden shadow-xl grid grid-cols-1 lg:grid-cols-12">
+        <motion.div
+          initial="hidden"
+          animate="visible"
+          variants={fadeUpVariants}
+          className="bg-white rounded-3xl border border-brand-border overflow-hidden shadow-xl grid grid-cols-1 lg:grid-cols-12"
+        >
           {/* Left Column: Landmark Background with Contact Channels */}
           <div className="lg:col-span-5 relative text-white p-8 sm:p-12 flex flex-col justify-between overflow-hidden bg-brand-navy min-h-[460px]">
             {/* Background photo (city architecture) */}
@@ -374,6 +386,7 @@ export default function ContactPageClient() {
               )}
             </div>
           </div>
+        </motion.div>
         </div>
       </div>
     </div>

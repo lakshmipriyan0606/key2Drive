@@ -3,7 +3,12 @@ const fs = require('fs');
 const routes = [
   { name: 'Home (/)', file: '.next/server/app/index.html' },
   { name: 'Services (/services)', file: '.next/server/app/services.html' },
-  { name: 'Tariffs (/tariffs)', file: '.next/server/app/tariffs.html' },
+  { name: 'Hourly Driver (/services/hourly-driver-chennai)', file: '.next/server/app/services/hourly-driver-chennai.html' },
+  { name: 'Full-Day Driver (/services/full-day-driver-chennai)', file: '.next/server/app/services/full-day-driver-chennai.html' },
+  { name: 'Airport Driver (/services/airport-driver-chennai)', file: '.next/server/app/services/airport-driver-chennai.html' },
+  { name: 'Outstation Driver (/services/outstation-driver-chennai)', file: '.next/server/app/services/outstation-driver-chennai.html' },
+  { name: 'Monthly Driver (/services/monthly-driver-chennai)', file: '.next/server/app/services/monthly-driver-chennai.html' },
+  { name: 'Pricing (/pricing)', file: '.next/server/app/pricing.html' },
   { name: 'Book (/book)', file: '.next/server/app/book.html' },
   { name: 'Contact (/contact)', file: '.next/server/app/contact.html' },
   { name: 'Terms (/terms)', file: '.next/server/app/terms.html' },

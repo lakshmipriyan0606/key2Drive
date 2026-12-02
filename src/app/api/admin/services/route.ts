@@ -1,63 +1,85 @@
-import { NextResponse } from 'next/server';
-import { revalidatePath } from 'next/cache';
-import { ZodError } from 'zod';
-import prisma from '@/lib/db';
-import { getAdminSession } from '@/lib/auth';
-import { ServiceCreateSchema } from '@/lib/validations/tariff';
-import { SEED_SERVICES } from '@/lib/data/seedData';
-import {
-  SERVICE_IMAGES,
-  DEFAULT_IMAGE,
-  slugify,
-  parseFeaturesAndImage,
-  stringifyFeaturesAndImage,
-} from '@/lib/services';
+import { NextResponse } from "next/server";
+import { getAdminSession } from "@/lib/auth";
+import { getAllAdminServices, createService } from "@/lib/services/serviceRepository";
 
-export async function GET() {
-  try {
-    const session = await getAdminSession();
-    if (!session) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
+function formatServiceForApi(svc: any) {
+  const finalImage =
+    svc.imageUrl ||
+    svc.image ||
+    (svc.hero && svc.hero.desktopImageUrl) ||
+    "/images/chauffeur-indian.jpg";
 
-    let services: any[] = [];
+  let featuresList: string[] = [];
+  if (Array.isArray(svc.featuresList) && svc.featuresList.length > 0) {
+    featuresList = svc.featuresList.map((f: any) => (typeof f === "string" ? f : f.title));
+  } else if (svc.features) {
     try {
-      services = await prisma.service.findMany({
-        include: {
-          tariffs: {
-            select: { id: true, title: true, baseRate: true, vehicleCategory: true },
-          },
-          _count: {
-            select: { bookings: true, tariffs: true },
-          },
-        },
-        orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],
-      });
-    } catch (dbError) {
-      console.warn('Prisma query in /api/admin/services failed, using fallback:', dbError);
+      const parsed = JSON.parse(svc.features);
+      if (Array.isArray(parsed)) {
+        featuresList = parsed;
+      }
+    } catch {
+      featuresList = typeof svc.features === "string" ? [svc.features] : [];
+    }
+  }
+
+  let parsedPageSettings: any = {};
+  if (svc.pageSettings) {
+    try {
+      parsedPageSettings = JSON.parse(svc.pageSettings);
+    } catch {
+      parsedPageSettings = {};
+    }
+  }
+
+  return {
+    ...svc,
+    image: finalImage,
+    imageUrl: finalImage,
+    featuresList,
+    pageSettings: parsedPageSettings,
+  };
+}
+
+export async function GET(request: Request) {
+  try {
+    const session = await getAdminSession(request);
+    if (!session) {
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
-    if (!services || services.length === 0) {
-      services = SEED_SERVICES.map((s) => ({
-        ...s,
-        tariffs: [],
-        _count: { bookings: 0, tariffs: 0 },
-      }));
+    let category: string | null = null;
+    let status: string | null = null;
+    let search: string | null = null;
+
+    if (request && request.url) {
+      const { searchParams } = new URL(request.url);
+      category = searchParams.get("category");
+      status = searchParams.get("status");
+      search = searchParams.get("search");
     }
 
-    // Parse features & images
-    const formatted = services.map((service) => {
-      const { featuresList, image: customImage } = parseFeaturesAndImage(service.features);
-      const defaultImage = SERVICE_IMAGES[service.slug] || DEFAULT_IMAGE;
-      const finalImage = customImage || (service as any).imageUrl || (service as any).image || defaultImage;
+    let services = await getAllAdminServices();
 
-      return {
-        ...service,
-        image: finalImage,
-        imageUrl: finalImage,
-        featuresList,
-      };
-    });
+    if (category && category !== "all") {
+      services = services.filter((s) => s.category.toLowerCase() === category!.toLowerCase());
+    }
+
+    if (status && status !== "all") {
+      services = services.filter((s) => s.status.toLowerCase() === status!.toLowerCase());
+    }
+
+    if (search && search.trim()) {
+      const q = search.toLowerCase().trim();
+      services = services.filter(
+        (s) =>
+          s.title.toLowerCase().includes(q) ||
+          s.slug.toLowerCase().includes(q) ||
+          (s.shortDescription && s.shortDescription.toLowerCase().includes(q))
+      );
+    }
+
+    const formatted = services.map(formatServiceForApi);
 
     return NextResponse.json(
       {
@@ -67,10 +89,10 @@ export async function GET() {
       },
       { status: 200 }
     );
-  } catch (error) {
-    console.error('Error fetching admin services:', error);
+  } catch (error: any) {
+    console.error("Error fetching admin services:", error);
     return NextResponse.json(
-      { success: false, error: 'Internal server error fetching services.' },
+      { success: false, error: "Internal server error fetching services." },
       { status: 500 }
     );
   }
@@ -80,84 +102,53 @@ export async function POST(request: Request) {
   try {
     const session = await getAdminSession(request);
     if (!session) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
     }
 
     const json = await request.json();
-    const validated = ServiceCreateSchema.parse(json);
 
-    // Generate slug if omitted or empty
-    let slug = validated.slug ? slugify(validated.slug) : slugify(validated.title);
-    if (!slug) {
-      slug = `service-${Date.now().toString(36)}`;
+    if (!json.title || typeof json.title !== "string" || !json.title.trim()) {
+      return NextResponse.json(
+        { success: false, error: "Service title is required." },
+        { status: 400 }
+      );
     }
 
-    // Ensure unique slug
-    let uniqueSlug = slug;
-    let counter = 1;
-    while (true) {
-      try {
-        const existing = await prisma.service.findUnique({ where: { slug: uniqueSlug } });
-        if (!existing) break;
-        uniqueSlug = `${slug}-${counter}`;
-        counter++;
-      } catch {
-        break;
-      }
+    // Support legacy 'features' array
+    if (json.features && !json.featuresList && Array.isArray(json.features)) {
+      json.featuresList = json.features.map((item: any, idx: number) => {
+        if (typeof item === "string") {
+          return { title: item, sortOrder: idx };
+        }
+        return {
+          title: typeof item.title === "string" ? item.title : String(item.title || "Feature"),
+          description: item.description || null,
+          icon: item.icon || null,
+          sortOrder: typeof item.displayOrder === "number" ? item.displayOrder : typeof item.sortOrder === "number" ? item.sortOrder : idx,
+        };
+      });
     }
 
-    const image = validated.image || validated.imageUrl || undefined;
-    const featuresString = stringifyFeaturesAndImage(validated.features, image);
-
-    const newService = await prisma.service.create({
-      data: {
-        title: validated.title,
-        slug: uniqueSlug,
-        tagline: validated.tagline,
-        description: validated.description,
-        features: featuresString,
-        basePrice: validated.basePrice,
-        priceUnit: validated.priceUnit,
-        isActive: validated.isActive,
-        sortOrder: validated.sortOrder,
-      },
-    });
-
-    const { featuresList, image: savedImage } = parseFeaturesAndImage(newService.features);
-    const defaultImage = SERVICE_IMAGES[newService.slug] || DEFAULT_IMAGE;
-    const finalImage = savedImage || defaultImage;
-
-    try {
-      revalidatePath('/');
-      revalidatePath('/services');
-      revalidatePath('/api/services');
-    } catch {
-      // ignore
+    if (json.image && !json.imageUrl) {
+      json.imageUrl = json.image;
     }
+
+    const author = (session as any).name || (session as any).email || "Admin";
+    const created = await createService(json, author);
+    const formatted = formatServiceForApi(created);
 
     return NextResponse.json(
       {
         success: true,
-        service: {
-          ...newService,
-          image: finalImage,
-          imageUrl: finalImage,
-          featuresList,
-        },
-        message: `Service '${newService.title}' created successfully.`,
+        message: "Service created successfully.",
+        service: formatted,
       },
       { status: 201 }
     );
-  } catch (error) {
-    if (error instanceof ZodError) {
-      return NextResponse.json(
-        { success: false, error: 'Validation failed', details: error.flatten().fieldErrors },
-        { status: 400 }
-      );
-    }
-    console.error('Error creating service:', error);
+  } catch (error: any) {
+    console.error("Error creating service:", error);
     return NextResponse.json(
-      { success: false, error: 'Internal server error creating service.' },
+      { success: false, error: error.message || "Failed to create service." },
       { status: 500 }
     );
   }

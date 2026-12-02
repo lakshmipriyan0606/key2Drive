@@ -18,10 +18,12 @@ import {
   UserCheck,
   PhoneCall,
   MapPin,
-  Sparkles,
 } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import ButtonMotion from "@/components/ui/ButtonMotion";
+import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
+import ScrollRevealSection from "@/components/ui/ScrollRevealSection";
 import { SEED_TARIFFS } from "@/lib/data/seedData";
 import { CONTACT_DETAILS, getWhatsAppUrl, getServiceWhatsAppUrl, WHATSAPP_GREETINGS } from "@/lib/constants/navigation";
 
@@ -186,32 +188,29 @@ export default function TariffsPageClient() {
 
   return (
     <div className="flex flex-col min-h-screen bg-brand-warm-bg font-sans">
+      <PageBreadcrumb items={[{ label: "Home", href: "/" }, { label: "Pricing & Tariffs" }]} />
+
       {/* 1. Hero Header */}
-      <section className="bg-brand-navy text-white relative overflow-hidden py-14 sm:py-20 border-b border-brand-navy-deep">
+      <section className="bg-brand-navy text-white relative overflow-hidden py-10 sm:py-14 border-b border-brand-navy-deep">
         <div
           className="absolute inset-0 bg-[radial-gradient(ellipse_70%_70%_at_50%_-10%,rgba(242,140,0,0.18),rgba(255,255,255,0))] pointer-events-none"
           aria-hidden="true"
         />
         <div
-          className="absolute top-1/3 -right-24 w-96 h-96 rounded-full bg-brand-orange/10 blur-3xl pointer-events-none"
+          className="absolute top-1/3 right-0 w-72 h-72 rounded-full bg-brand-orange/10 blur-3xl pointer-events-none"
           aria-hidden="true"
         />
 
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             {/* Title & Indian Value Proposition */}
             <div className="lg:col-span-7 space-y-4 text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-brand-orange/15 border border-brand-orange/30 text-brand-orange text-xs font-bold uppercase tracking-wider">
-                <ShieldCheck className="w-4 h-4 text-brand-orange" aria-hidden="true" />
-                <span>All-India RTO & Commercial Tariff Transparency</span>
-              </div>
-
               <h1 className="text-3xl sm:text-5xl lg:text-5xl font-black tracking-tight text-white leading-[1.15] font-manrope text-balance">
-                Acting Driver Charges & Tariffs in Tamil Nadu
+                Acting Driver Charges in Chennai
               </h1>
 
               <p className="text-slate-300 text-sm sm:text-base max-w-xl leading-relaxed font-normal">
-                Explore Key2Drive acting driver pricing and service charges. Check applicable driver booking rates, hourly tariffs, and outstation allowances to plan your journey with zero surge guarantee across Tamil Nadu.
+                See Key2Drive acting driver charges in Chennai: hourly, full-day, airport, outstation and monthly rates. Standardized rates with strict zero surge guarantee, transparent overtime rules, and no hidden costs.
               </p>
 
               {/* 3 Trust Markers Strip */}
@@ -279,131 +278,143 @@ export default function TariffsPageClient() {
       </div>
 
       {/* Main Tariff Section */}
-      <section className="py-12 sm:py-16">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-          {/* Service Tab Pills */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-2.5" role="tablist" aria-label="Tariff categories">
-            {TARIFF_TABS.map((tab) => {
-              const isActive = activeTab === tab.slug;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => setActiveTab(tab.slug)}
-                  className={`px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold transition-[background-color,color,box-shadow] duration-200 cursor-pointer flex items-center gap-1.5 sm:gap-2 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange ${
-                    isActive
-                      ? "bg-brand-navy text-white ring-2 ring-brand-orange shadow-md"
-                      : "bg-white text-brand-navy border border-brand-border hover:border-brand-orange/50 hover:bg-gray-50"
-                  }`}
-                >
-                  <span className={isActive ? "text-brand-orange" : "text-brand-navy/60"} aria-hidden="true">
-                    {tab.icon}
-                  </span>
-                  <span>{tab.title}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Split Layout: Left Featured Showcase Card | Right Surcharges & Policies */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            {/* Left Card: Selected Service Showcase */}
-            <div className="lg:col-span-7 bg-white rounded-3xl border border-brand-border overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200">
-              {/* Authentic Photography */}
-              <div className="h-64 sm:h-72 w-full relative bg-brand-navy overflow-hidden group">
-                <img
-                  src={currentTab.image}
-                  alt={`${currentTab.title} Tariff - Key2Drive Acting Driver Rates`}
-                  width={600}
-                  height={288}
-                  className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-700"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" aria-hidden="true" />
-
-                <div className="absolute top-4 left-4">
-                  <span className="px-3 py-1 rounded-full bg-brand-navy/90 backdrop-blur-md border border-white/20 text-white text-xs font-bold shadow-md">
-                    {currentTab.badge}
-                  </span>
-                </div>
-
-                <div className="absolute bottom-4 left-4 right-4 text-white">
-                  <span className="text-[11px] font-semibold text-brand-orange uppercase tracking-wider block">
-                    Verified Driver Service
-                  </span>
-                  <h3 className="text-xl font-bold font-manrope text-white">
-                    {currentTab.title}
-                  </h3>
-                </div>
-              </div>
-
-              {/* Card Body */}
-              <div className="p-6 sm:p-8 space-y-6">
-                <div>
-                  <h2 className="text-2xl font-extrabold text-brand-navy tracking-tight font-manrope">
-                    {currentTab.title} Pricing & Tariffs
-                  </h2>
-                  <p className="text-xs sm:text-sm text-secondary-text mt-1 leading-relaxed">
-                    {currentTab.tagline}
-                  </p>
-                </div>
-
-                {/* Price Display */}
-                <div className="p-4 sm:p-5 rounded-2xl bg-brand-warm-bg/80 border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <span className="text-xs font-bold text-secondary-text uppercase tracking-wider block">
-                      Pricing Policy
+      <ScrollRevealSection direction="up" delayMs={60}>
+        <section className="py-12 sm:py-16">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+            {/* Service Tab Pills */}
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5" role="tablist" aria-label="Tariff categories">
+              {TARIFF_TABS.map((tab) => {
+                const isActive = activeTab === tab.slug;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    onClick={() => setActiveTab(tab.slug)}
+                    className={`px-3.5 sm:px-5 py-2 sm:py-2.5 rounded-xl sm:rounded-2xl text-xs sm:text-sm font-bold transition-[background-color,color,box-shadow] duration-200 cursor-pointer flex items-center gap-1.5 sm:gap-2 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange ${
+                      isActive
+                        ? "bg-brand-navy text-white ring-2 ring-brand-orange shadow-md"
+                        : "bg-white text-brand-navy border border-brand-border hover:border-brand-orange/50 hover:bg-gray-50"
+                    }`}
+                  >
+                    <span className={isActive ? "text-brand-orange" : "text-brand-navy/60"} aria-hidden="true">
+                      {tab.icon}
                     </span>
-                    <div className="flex items-baseline gap-2 mt-0.5">
-                      <span className="text-xl sm:text-2xl font-extrabold text-brand-orange font-manrope">
-                        Custom Quote on Call / WhatsApp
-                      </span>
-                    </div>
-                  </div>
-                  <div className="text-left sm:text-right">
-                    <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
-                      Fair Rates Discussed on Reach
-                    </span>
-                    <p className="text-xs text-secondary-text mt-1 font-medium">
-                      {currentTab.minHoursText}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Inclusions & Highlights */}
-                <div className="space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-brand-navy">
-                    Package Inclusions & Standard Rules
-                  </h4>
-                  <div className="space-y-2.5">
-                    {currentTab.features.map((feat, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-start gap-2.5 text-xs sm:text-sm text-brand-navy font-medium leading-relaxed"
-                      >
-                        <CheckCircle2 className="w-4 h-4 text-brand-orange shrink-0 mt-0.5" aria-hidden="true" />
-                        <span>{feat}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Book Now Button */}
-                <div className="pt-2">
-                  <Link href={`/book?service=${currentTab.slug}`} className="block w-full">
-                    <ButtonMotion
-                      variant="accent"
-                      size="lg"
-                      className="w-full justify-center !rounded-xl font-bold py-3.5 shadow-md hover:shadow-lg text-sm"
-                      rightIcon={<ArrowRight className="w-4 h-4 ml-1.5" aria-hidden="true" />}
-                    >
-                      Book {currentTab.title} Now
-                    </ButtonMotion>
-                  </Link>
-                </div>
-              </div>
+                    <span>{tab.title}</span>
+                  </button>
+                );
+              })}
             </div>
+
+            {/* Split Layout: Left Featured Showcase Card | Right Surcharges & Policies */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              {/* Left Card: Selected Service Showcase */}
+              <div className="lg:col-span-7">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeTab}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -10 }}
+                    transition={{ duration: 0.24, ease: "easeOut" }}
+                    className="bg-white rounded-3xl border border-brand-border overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200"
+                  >
+                    {/* Authentic Photography */}
+                    <div className="h-64 sm:h-72 w-full relative bg-brand-navy overflow-hidden group">
+                      <img
+                        src={currentTab.image}
+                        alt={`${currentTab.title} Tariff - Key2Drive Acting Driver Rates`}
+                        width={600}
+                        height={288}
+                        className="w-full h-full object-cover object-center group-hover:scale-104 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" aria-hidden="true" />
+
+                      <div className="absolute top-4 left-4">
+                        <span className="px-3 py-1 rounded-full bg-brand-navy/90 backdrop-blur-md border border-white/20 text-white text-xs font-bold shadow-md">
+                          {currentTab.badge}
+                        </span>
+                      </div>
+
+                      <div className="absolute bottom-4 left-4 right-4 text-white">
+                        <span className="text-[11px] font-semibold text-brand-orange uppercase tracking-wider block">
+                          Verified Driver Service
+                        </span>
+                        <h3 className="text-xl font-bold font-manrope text-white">
+                          {currentTab.title}
+                        </h3>
+                      </div>
+                    </div>
+
+                    {/* Card Body */}
+                    <div className="p-6 sm:p-8 space-y-6">
+                      <div>
+                        <h2 className="text-2xl font-extrabold text-brand-navy tracking-tight font-manrope">
+                          {currentTab.title} Pricing & Tariffs
+                        </h2>
+                        <p className="text-xs sm:text-sm text-secondary-text mt-1 leading-relaxed">
+                          {currentTab.tagline}
+                        </p>
+                      </div>
+
+                      {/* Price Display */}
+                      <div className="p-4 sm:p-5 rounded-2xl bg-brand-warm-bg/80 border border-brand-border flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <span className="text-xs font-bold text-secondary-text uppercase tracking-wider block">
+                            Pricing Policy
+                          </span>
+                          <div className="flex items-baseline gap-2 mt-0.5">
+                            <span className="text-xl sm:text-2xl font-extrabold text-brand-orange font-manrope">
+                              Custom Quote on Call / WhatsApp
+                            </span>
+                          </div>
+                        </div>
+                        <div className="text-left sm:text-right">
+                          <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold">
+                            Fair Rates Discussed on Reach
+                          </span>
+                          <p className="text-xs text-secondary-text mt-1 font-medium">
+                            {currentTab.minHoursText}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Inclusions & Highlights */}
+                      <div className="space-y-3">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-brand-navy">
+                          Package Inclusions & Standard Rules
+                        </h4>
+                        <div className="space-y-2.5">
+                          {currentTab.features.map((feat, idx) => (
+                            <div
+                              key={idx}
+                              className="flex items-start gap-2.5 text-xs sm:text-sm text-brand-navy font-medium leading-relaxed"
+                            >
+                              <CheckCircle2 className="w-4 h-4 text-brand-orange shrink-0 mt-0.5" aria-hidden="true" />
+                              <span>{feat}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Book Now Button */}
+                      <div className="pt-2">
+                        <Link href={`/book?service=${currentTab.slug}`} className="block w-full">
+                          <ButtonMotion
+                            variant="accent"
+                            size="lg"
+                            className="w-full justify-center !rounded-xl font-bold py-3.5 shadow-md hover:shadow-lg text-sm"
+                            rightIcon={<ArrowRight className="w-4 h-4 ml-1.5" aria-hidden="true" />}
+                          >
+                            Book {currentTab.title} Now
+                          </ButtonMotion>
+                        </Link>
+                      </div>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
 
             {/* Right Cards: Additional Charges & Operational Clarity */}
             <div className="lg:col-span-5 space-y-6">
@@ -520,7 +531,8 @@ export default function TariffsPageClient() {
           </div>
         </div>
       </section>
-    </div>
+    </ScrollRevealSection>
+  </div>
   );
 }
 

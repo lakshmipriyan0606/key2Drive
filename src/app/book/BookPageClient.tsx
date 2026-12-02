@@ -17,14 +17,15 @@ import {
   CheckCircle2,
   ArrowRight,
   ArrowLeft,
-  Sparkles,
   Info,
 } from "lucide-react";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import ButtonMotion from "@/components/ui/ButtonMotion";
+import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 import CustomSelect, { CustomSelectOption } from "@/components/ui/CustomSelect";
 import { SEED_SERVICES, SEED_TARIFFS } from "@/lib/data/seedData";
 import { getWhatsAppUrl } from "@/lib/constants/navigation";
+import { trackAction } from "@/lib/analytics/tracker";
 
 interface ServiceItem {
   id: string;
@@ -383,6 +384,9 @@ function BookingContent() {
         vehicleModel: formData.vehicleModel,
       });
 
+      trackAction("submit_booking", bookingData.reference || data.bookingReference || "Booking Submitted", {
+        service: selectedService?.title,
+      });
       toast.success("Booking placed successfully!");
       setStep(5); // Show Confirmation View
     } catch (err: any) {
@@ -394,10 +398,13 @@ function BookingContent() {
 
   if (loadingInitial) {
     return (
-      <div className="min-h-[60vh] flex items-center justify-center bg-brand-warm-bg">
-        <div className="flex flex-col items-center gap-3">
-          <div className="w-10 h-10 rounded-full border-3 border-brand-orange border-t-transparent animate-spin" />
-          <span className="text-xs font-semibold text-brand-navy">Initializing Booking Portal...</span>
+      <div className="min-h-screen flex flex-col bg-brand-warm-bg">
+        <PageBreadcrumb items={[{ label: "Home", href: "/" }, { label: "Book a Driver" }]} />
+        <div className="flex-1 flex items-center justify-center py-12">
+          <div className="flex flex-col items-center gap-3">
+            <div className="w-10 h-10 rounded-full border-3 border-brand-orange border-t-transparent animate-spin" />
+            <span className="text-xs font-semibold text-brand-navy">Initializing Booking Portal...</span>
+          </div>
         </div>
       </div>
     );
@@ -406,7 +413,9 @@ function BookingContent() {
   // CONFIRMATION VIEW (Matching Reference Design: "Booking Confirmation")
   if (step === 5 && confirmedBooking) {
     return (
-      <div className="min-h-screen bg-brand-warm-bg py-16 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
+      <div className="min-h-screen flex flex-col bg-brand-warm-bg">
+        <PageBreadcrumb items={[{ label: "Home", href: "/" }, { label: "Book a Driver" }]} />
+        <div className="flex-1 py-12 px-4 sm:px-6 lg:px-8 flex items-center justify-center">
         <div className="w-full max-w-xl bg-white rounded-3xl border border-brand-border p-8 sm:p-12 shadow-xl text-center space-y-6 relative overflow-hidden">
           {/* Subtle Confetti Dots Decor */}
           <div className="absolute top-4 left-6 w-2.5 h-2.5 rounded-full bg-brand-orange/40" />
@@ -534,16 +543,19 @@ function BookingContent() {
             </div>
           </div>
         )}
+        </div>
       </div>
     );
   }
 
   // 3-COLUMN BOOKING WIZARD (Matching Reference Design: "Booking Page")
   return (
-    <div className="min-h-screen bg-brand-warm-bg py-10 sm:py-16">
+    <div className="min-h-screen bg-brand-warm-bg">
+      <PageBreadcrumb items={[{ label: "Home", href: "/" }, { label: "Book a Driver" }]} />
       <Suspense fallback={null}>
         <SearchParamsSync onParams={handleParamsSync} />
       </Suspense>
+      <div className="py-8 sm:py-12">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* LEFT COLUMN: Vertical Stepper matching reference design */}
@@ -1044,6 +1056,7 @@ function BookingContent() {
             </div>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

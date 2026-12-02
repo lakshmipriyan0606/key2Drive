@@ -7,7 +7,7 @@ afterEach(() => {
   cleanup();
 });
 
-// Polyfill window.matchMedia if not available in jsdom
+// Polyfill window.matchMedia and IntersectionObserver if not available in jsdom
 if (typeof window !== 'undefined') {
   Object.defineProperty(window, 'matchMedia', {
     writable: true,
@@ -22,6 +22,29 @@ if (typeof window !== 'undefined') {
       dispatchEvent: () => false,
     }),
   });
+
+  if (!('IntersectionObserver' in window)) {
+    class MockIntersectionObserver {
+      root = null;
+      rootMargin = '';
+      thresholds = [];
+      observe = vi.fn();
+      unobserve = vi.fn();
+      disconnect = vi.fn();
+      takeRecords = () => [];
+      constructor(callback: any) {
+        // Trigger callback immediately for JSDOM so elements are visible
+        setTimeout(() => {
+          callback([{ isIntersecting: true, intersectionRatio: 1, target: document.body }]);
+        }, 0);
+      }
+    }
+    Object.defineProperty(window, 'IntersectionObserver', {
+      writable: true,
+      configurable: true,
+      value: MockIntersectionObserver,
+    });
+  }
 }
 
 // Mock next/navigation

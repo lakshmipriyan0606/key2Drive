@@ -54,24 +54,210 @@ model Session {
 }
 
 model Service {
-  id          String    @id @default(cuid())
-  slug        String    @unique
-  title       String
-  tagline     String
-  description String
-  features    String
-  basePrice   Float
-  priceUnit   String
-  isActive    Boolean   @default(true)
-  sortOrder   Int       @default(0)
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
-  tariffs     Tariff[]
-  bookings    Booking[]
+  id               String                  @id @default(cuid())
+  slug             String                  @unique
+  title            String
+  category         String                  @default("Hourly & Daily")
+  shortDescription String?
+  fullDescription  String?
+  status           String                  @default("PUBLISHED")
+  isFeatured       Boolean                 @default(false)
+  imageUrl         String?
+  tagline          String                  @default("")
+  description      String                  @default("")
+  features         String                  @default("[]")
+  basePrice        Float                   @default(0)
+  priceUnit        String                  @default("trip")
+  isActive         Boolean                 @default(true)
+  sortOrder        Int                     @default(0)
+  pageSettings     String?                 @default("{}")
+  updatedBy        String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+
+  hero             ServiceHero?
+  seo              ServiceSEO?
+  cta              ServiceCTA?
+  coverage         ServiceCoverage?
+  featuresList     ServiceFeature[]
+  benefitsList     ServiceBenefit[]
+  contentSections  ServiceContentSection[]
+  faqs             ServiceFAQ[]
+  relatedServices  RelatedService[]        @relation("ServiceToRelated")
+  relatedToServices RelatedService[]       @relation("RelatedToService")
+  tariffs          Tariff[]
+  bookings         Booking[]
 
   @@index([slug])
   @@index([isActive])
+  @@index([status])
+  @@index([category])
   @@map("services")
+}
+
+model ServiceHero {
+  id              String   @id @default(cuid())
+  serviceId       String   @unique
+  eyebrow         String?
+  heading         String?
+  subtitle        String?
+  description     String?
+  desktopImageUrl String?
+  mobileImageUrl  String?
+  imageAlt        String?
+  imageAlignment  String   @default("right")
+  bgStyle         String   @default("navy")
+  primaryCtaText  String?
+  primaryCtaLink  String?
+  secondaryCtaText String?
+  phone           String?
+  whatsapp        String?
+  showCtas        Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  service         Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@map("service_heroes")
+}
+
+model ServiceFeature {
+  id          String   @id @default(cuid())
+  serviceId   String
+  title       String
+  description String?
+  icon        String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId])
+  @@map("service_features")
+}
+
+model ServiceBenefit {
+  id          String   @id @default(cuid())
+  serviceId   String
+  title       String
+  description String?
+  icon        String?
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId])
+  @@map("service_benefits")
+}
+
+model ServiceContentSection {
+  id          String   @id @default(cuid())
+  serviceId   String
+  heading     String
+  subheading  String?
+  content     String
+  imageUrl    String?
+  imageAlt    String?
+  isVisible   Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId])
+  @@map("service_content_sections")
+}
+
+model ServiceCoverage {
+  id          String   @id @default(cuid())
+  serviceId   String   @unique
+  heading     String   @default("Service Coverage Areas")
+  description String?
+  city        String   @default("Chennai")
+  state       String   @default("Tamil Nadu")
+  localities  String   @default("[]")
+  isVisible   Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  service     Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@map("service_coverages")
+}
+
+model ServiceFAQ {
+  id        String   @id @default(cuid())
+  serviceId String
+  question  String
+  answer    String
+  isEnabled Boolean  @default(true)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  service   Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@index([serviceId])
+  @@map("service_faqs")
+}
+
+model RelatedService {
+  id               String   @id @default(cuid())
+  serviceId        String
+  relatedId        String
+  displayTitle     String?
+  shortDescription String?
+  thumbnailUrl     String?
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  service          Service  @relation("ServiceToRelated", fields: [serviceId], references: [id], onDelete: Cascade)
+  relatedService   Service  @relation("RelatedToService", fields: [relatedId], references: [id], onDelete: Cascade)
+
+  @@unique([serviceId, relatedId])
+  @@index([serviceId])
+  @@index([relatedId])
+  @@map("related_services")
+}
+
+model ServiceSEO {
+  id                String   @id @default(cuid())
+  serviceId         String   @unique
+  metaTitle         String?
+  metaDescription   String?
+  focusKeyword      String?
+  secondaryKeywords String?
+  canonicalUrl      String?
+  ogTitle           String?
+  ogDescription     String?
+  ogImageUrl        String?
+  socialImageUrl    String?
+  imageAlt          String?
+  robotsIndex       Boolean  @default(true)
+  robotsFollow      Boolean  @default(true)
+  schemaType        String   @default("Service")
+  customSchema      String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  service           Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@map("service_seos")
+}
+
+model ServiceCTA {
+  id              String   @id @default(cuid())
+  serviceId       String   @unique
+  bookingLabel    String   @default("Book an Acting Driver Online")
+  bookingUrl      String   @default("/book")
+  phone           String?
+  whatsapp        String?
+  whatsappMessage String?
+  showCall        Boolean  @default(true)
+  showWhatsapp    Boolean  @default(true)
+  showBooking     Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  service         Service  @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+
+  @@map("service_ctas")
 }
 
 model Tariff {

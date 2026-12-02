@@ -2,19 +2,92 @@
  * Client-Side Visitor Tracking & Action SDK for Key2Drive
  */
 
+export function isAutomatedBrowser(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  if ((navigator as any).webdriver === true) return true;
+  const ua = navigator.userAgent || '';
+  return /HeadlessChrome|Playwright|Puppeteer|PhantomJS|Selenium|bot|crawler|spider/i.test(ua);
+}
+
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function writeCookie(name: string, value: string, days = 365): void {
+  if (typeof document === 'undefined') return;
+  const expires = new Date(Date.now() + days * 86400000).toUTCString();
+  document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
+}
+
+function generateDateUniqueId(): string {
+  const now = new Date();
+  const yy = String(now.getUTCFullYear()).slice(-2);
+  const mm = String(now.getUTCMonth() + 1).padStart(2, '0');
+  const dd = String(now.getUTCDate()).padStart(2, '0');
+  const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
+  return `K2D-${yy}${mm}${dd}-${rand}`;
+}
+
+export function persistVisitorId(id: string): void {
+  if (typeof window === 'undefined' || !id) return;
+  try {
+    localStorage.setItem('k2d_visitor_id', id);
+    writeCookie('k2d_vid', id);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export function getOrCreateVisitorId(): string {
   if (typeof window === 'undefined') return '';
 
   const KEY = 'k2d_visitor_id';
+  const COOKIE_KEY = 'k2d_vid';
   try {
-    let id = localStorage.getItem(KEY);
+    let id = localStorage.getItem(KEY) || readCookie(COOKIE_KEY);
     if (!id) {
-      id = `k2d_vis_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 8)}`;
-      localStorage.setItem(KEY, id);
+      id = generateDateUniqueId();
     }
+    localStorage.setItem(KEY, id);
+    writeCookie(COOKIE_KEY, id);
     return id;
   } catch {
-    return `k2d_temp_${Math.random().toString(36).substring(2, 8)}`;
+    return `K2D-TMP-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+  }
+}
+
+/**
+ * Generates a deterministic non-PII browser/device signature so the same user
+ * opening incognito or clearing cookies can still be matched accurately server-side.
+ */
+export function getClientFingerprint(): string {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return '';
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    const scr =
+      typeof screen !== 'undefined'
+        ? `${screen.width}x${screen.height}x${screen.colorDepth}`
+        : '';
+    const raw = [
+      navigator.userAgent || '',
+      navigator.language || '',
+      tz,
+      scr,
+      String(window.devicePixelRatio || 1),
+      String(navigator.hardwareConcurrency || ''),
+      String(navigator.platform || ''),
+    ].join('|');
+
+    let hash = 2166136261;
+    for (let i = 0; i < raw.length; i++) {
+      hash ^= raw.charCodeAt(i);
+      hash = Math.imul(hash, 16777619);
+    }
+    return `fp_${(hash >>> 0).toString(16).padStart(8, '0')}`;
+  } catch {
+    return '';
   }
 }
 
@@ -84,17 +157,20 @@ export function trackAction(
   metadata?: Record<string, any>
 ): void {
   if (typeof window === 'undefined') return;
-  // Strictly ignore all admin portal pages - only customer website events are tracked
+  // Strictly ignore all admin portal pages and automated headless browsers
   if (window.location.pathname.startsWith('/admin')) return;
+  if (isAutomatedBrowser()) return;
 
   const visitorId = getOrCreateVisitorId();
   const sessionId = getOrCreateSessionId();
+  const fingerprint = getClientFingerprint();
   const meta = getClientMetadata();
   const page = window.location.pathname;
 
   const payload = JSON.stringify({
     visitorId,
     sessionId,
+    fingerprint: fingerprint || undefined,
     eventType,
     page,
     label: label || null,
@@ -120,7 +196,8 @@ export function trackAction(
   }
 
   try {
-    if (typeof navigator !== 'undefined' && navigator.sendBeacon && eventType !== 'heartbeat') {
+    const isClickNavEvent = eventType !== 'pageview' && eventType !== 'heartbeat';
+    if (isClickNavEvent && typeof navigator !== 'undefined' && navigator.sendBeacon) {
       const blob = new Blob([payload], { type: 'application/json' });
       navigator.sendBeacon('/api/analytics/track', blob);
       return;
@@ -131,9 +208,16 @@ export function trackAction(
       headers: { 'Content-Type': 'application/json' },
       body: payload,
       keepalive: true,
-    }).catch(() => {
-      // Analytics failures are non-blocking
-    });
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.canonicalVisitorId && data.canonicalVisitorId !== visitorId) {
+          persistVisitorId(data.canonicalVisitorId);
+        }
+      })
+      .catch(() => {
+        // Analytics failures are non-blocking
+      });
   } catch {
     // Silent catch
   }

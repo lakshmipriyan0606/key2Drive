@@ -7,6 +7,8 @@ import {
   PUT as updateService,
   DELETE as deleteService,
 } from '@/app/api/admin/services/[id]/route';
+import { POST as duplicateService } from '@/app/api/admin/services/[id]/duplicate/route';
+import { GET as getPublicService } from '@/app/api/services/[slug]/route';
 import { POST as uploadImage } from '@/app/api/admin/upload/route';
 
 describe('Admin Services & Content Management Integration Suite', () => {
@@ -25,7 +27,7 @@ describe('Admin Services & Content Management Integration Suite', () => {
   });
 
   it('GET /api/admin/services returns all services with features list and image', async () => {
-    const res = await getServices();
+    const res = await getServices(new Request('http://localhost:3000/api/admin/services'));
     expect(res.status).toBe(200);
 
     const data = await res.json();
@@ -139,5 +141,106 @@ describe('Admin Services & Content Management Integration Suite', () => {
       where: { id: createdId },
     });
     expect(checkDeleted).toBeNull();
+  });
+
+  it('handles service duplication, draft preview, and public slug lookup lifecycle', async () => {
+    // 1. Create a service with hero, features, FAQs, and SEO
+    const origSlug = `test-dynamic-flow-${Date.now()}`;
+    const createReq = new Request('http://localhost:3000/api/admin/services', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        title: 'Original Dynamic Service',
+        slug: origSlug,
+        tagline: 'Dynamic testing service',
+        status: 'PUBLISHED',
+        category: 'CITY_HOURLY',
+        hero: {
+          heading: 'Original Hero Heading',
+          description: 'Original Hero Description',
+        },
+        features: [
+          { title: 'Feature Alpha', description: 'Alpha feature details', displayOrder: 1 },
+        ],
+        faqs: [
+          { question: 'What is this?', answer: 'This is a test FAQ', displayOrder: 1 },
+        ],
+        seo: {
+          metaTitle: 'Original Dynamic SEO Title',
+          metaDescription: 'Original Dynamic SEO Description',
+        },
+      }),
+    });
+
+    const createRes = await createService(createReq);
+    expect(createRes.status).toBe(201);
+    const createData = await createRes.json();
+    const origId = createData.service.id;
+
+    // 2. Fetch public endpoint for the published service
+    const pubReq = new Request(`http://localhost:3000/api/services/${origSlug}`);
+    const pubRes = await getPublicService(pubReq, {
+      params: Promise.resolve({ slug: origSlug }),
+    });
+    expect(pubRes.status).toBe(200);
+    const pubData = await pubRes.json();
+    expect(pubData.success).toBe(true);
+    expect(pubData.service.title).toBe('Original Dynamic Service');
+    expect(pubData.service.hero?.heading).toBe('Original Hero Heading');
+    expect(pubData.service.featuresList?.length).toBe(1);
+    expect(pubData.service.faqs?.length).toBe(1);
+
+    // 3. Duplicate the service
+    const dupReq = new Request(`http://localhost:3000/api/admin/services/${origId}/duplicate`, {
+      method: 'POST',
+    });
+    const dupRes = await duplicateService(dupReq, {
+      params: Promise.resolve({ id: origId }),
+    });
+    expect(dupRes.status).toBe(201);
+    const dupData = await dupRes.json();
+    expect(dupData.success).toBe(true);
+    expect(dupData.service.status).toBe('DRAFT');
+    expect(dupData.service.title).toContain('Copy');
+    const dupId = dupData.service.id;
+    const dupSlug = dupData.service.slug;
+
+    // 4. Draft service should NOT be visible on public endpoint without preview=true
+    const nonAuthPubReq = new Request(`http://localhost:3000/api/services/${dupSlug}`);
+    const nonAuthPubRes = await getPublicService(nonAuthPubReq, {
+      params: Promise.resolve({ slug: dupSlug }),
+    });
+    expect(nonAuthPubRes.status).toBe(404);
+
+    // 4b. Draft service with preview=true but unauthenticated should also return 404
+    vi.spyOn(authModule, 'getAdminSession').mockResolvedValueOnce(null as any);
+    const unauthPreviewReq = new Request(`http://localhost:3000/api/services/${dupSlug}?preview=true`);
+    const unauthPreviewRes = await getPublicService(unauthPreviewReq, {
+      params: Promise.resolve({ slug: dupSlug }),
+    });
+    expect(unauthPreviewRes.status).toBe(404);
+
+    // 5. Draft service IS visible with preview=true for an authenticated admin
+    vi.spyOn(authModule, 'getAdminSession').mockResolvedValue({
+      user: { id: 'admin_test_svc', email: 'admin@key2drive.com', name: 'Master Admin', role: 'ADMIN' },
+      sessionId: 'sess_test_svc',
+      token: 'tok_test_svc',
+      expiresAt: new Date(Date.now() + 86400000),
+    });
+    const previewReq = new Request(`http://localhost:3000/api/services/${dupSlug}?preview=true`);
+    const previewRes = await getPublicService(previewReq, {
+      params: Promise.resolve({ slug: dupSlug }),
+    });
+    expect(previewRes.status).toBe(200);
+    const previewData = await previewRes.json();
+    expect(previewData.service.title).toContain('Copy');
+
+    // Clean up created test services
+    await deleteService(new Request(`http://localhost:3000/api/admin/services/${origId}`, { method: 'DELETE' }), {
+      params: Promise.resolve({ id: origId }),
+    });
+    await deleteService(new Request(`http://localhost:3000/api/admin/services/${dupId}`, { method: 'DELETE' }), {
+      params: Promise.resolve({ id: dupId }),
+    });
   });
 });

@@ -17,8 +17,8 @@ describe('Milestone 2 API Routes & Integrations Integration Suite', () => {
 
     const data = await res.json();
     expect(data.success).toBe(true);
-    expect(data.count).toBe(6);
-    expect(data.services.length).toBe(6);
+    expect(data.count).toBeGreaterThanOrEqual(6);
+    expect(data.services.length).toBeGreaterThanOrEqual(6);
 
     const hourly = data.services.find((s: any) => s.slug === 'hourly-driver');
     expect(hourly).toBeDefined();

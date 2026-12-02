@@ -20,6 +20,11 @@ export async function POST(request: Request) {
 
     const userAgent = headers.get('user-agent') || '';
 
+    // Filter explicit headless/bot crawlers so automated checks don't pollute live client analytics
+    if (/HeadlessChrome|Playwright|Puppeteer|PhantomJS|Selenium|Googlebot|Bingbot|crawler|spider/i.test(userAgent)) {
+      return NextResponse.json({ success: true, ignored: true }, { status: 200 });
+    }
+
     // Simple heuristic fallback if client didn't supply device details
     let device = body.device;
     if (!device) {
@@ -54,12 +59,17 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, ignored: true }, { status: 200 });
     }
 
-    const visitorId = body.visitorId || `vis_${Date.now().toString(36)}`;
+    const visitorId = body.visitorId || `K2D-${new Date().toISOString().slice(2, 10).replace(/-/g, '')}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
     const eventType = body.eventType || 'pageview';
+    const fingerprint =
+      typeof body.fingerprint === 'string' && body.fingerprint.trim().length > 0
+        ? body.fingerprint.trim().slice(0, 64)
+        : undefined;
 
-    await recordVisitorEvent({
+    const canonicalVisitorId = await recordVisitorEvent({
       visitorId,
       sessionId: body.sessionId,
+      fingerprint,
       eventType,
       page: targetPage,
       label: body.label,
@@ -71,7 +81,7 @@ export async function POST(request: Request) {
       referrer: body.referrer || 'Direct',
     });
 
-    return NextResponse.json({ success: true }, { status: 200 });
+    return NextResponse.json({ success: true, canonicalVisitorId }, { status: 200 });
   } catch (error) {
     // Analytics should never break client page navigation, return silent success
     return NextResponse.json({ success: false }, { status: 200 });

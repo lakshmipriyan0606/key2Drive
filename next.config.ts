@@ -24,6 +24,15 @@ const nextConfig: NextConfig = {
   eslint: {
     ignoreDuringBuilds: false,
   },
+  async redirects() {
+    return [
+      {
+        source: "/tariffs",
+        destination: "/pricing",
+        permanent: true,
+      },
+    ];
+  },
 };
 
 export default nextConfig;
