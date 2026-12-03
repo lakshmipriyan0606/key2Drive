@@ -20,9 +20,9 @@ describe('Blogs CMS & Public Blog API Integration Suite', () => {
     await ensureBlogTable();
     const token = signAdminToken({
       uid: 'admin-blog-test',
-      em: 'admin@key2drive.com',
-      nm: 'Blog Admin',
-      rl: 'ADMIN',
+      em: 'superadmin@key2drive.com',
+      nm: 'Blog Super Admin',
+      rl: 'SUPER_ADMIN',
       exp: Date.now() + 3600000,
     });
     adminCookie = `${SESSION_COOKIE_NAME}=${token}`;

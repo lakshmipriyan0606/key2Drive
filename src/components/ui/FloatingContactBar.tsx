@@ -4,11 +4,23 @@ import React, { useState } from "react";
 import { usePathname } from "next/navigation";
 import { Phone, X } from "lucide-react";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
-import { CONTACT_DETAILS } from "@/lib/constants/navigation";
+import {
+  buildWhatsAppHref,
+  DEFAULT_GLOBAL_CONTENT,
+  GlobalBrandContent,
+} from "@/lib/cms/pageContentDefaults";
 
-export default function FloatingContactBar() {
+export default function FloatingContactBar({
+  globalContent = DEFAULT_GLOBAL_CONTENT,
+}: {
+  globalContent?: GlobalBrandContent;
+}) {
   const pathname = usePathname();
   const [isDismissed, setIsDismissed] = useState<boolean>(false);
+  const whatsappUrl = buildWhatsAppHref(
+    globalContent.whatsappNumber,
+    globalContent.whatsappGreeting
+  );
 
   // Do not render floating contact bar on admin portal pages
   if (pathname?.startsWith("/admin")) {
@@ -40,10 +52,10 @@ export default function FloatingContactBar() {
     >
       {/* 1. Direct Call Action */}
       <a
-        href={`tel:${CONTACT_DETAILS.phoneTel}`}
+        href={`tel:${globalContent.phoneTel}`}
         className="flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs whitespace-nowrap shadow-xs transition-[background-color,transform] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange tabular-nums"
-        title={`Call Key2Drive: ${CONTACT_DETAILS.phoneDisplay}`}
-        aria-label={`Call Key2Drive dispatch at ${CONTACT_DETAILS.phoneDisplay}`}
+        title={`Call ${globalContent.brandName}: ${globalContent.phoneDisplay}`}
+        aria-label={`Call ${globalContent.brandName} dispatch at ${globalContent.phoneDisplay}`}
       >
         <Phone className="w-3.5 h-3.5 fill-current text-slate-950 shrink-0" aria-hidden="true" />
         <span>Call Now</span>
@@ -51,7 +63,7 @@ export default function FloatingContactBar() {
 
       {/* 2. WhatsApp Click-to-Chat with Greeting */}
       <a
-        href={CONTACT_DETAILS.whatsappUrl}
+        href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
         className="flex items-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-extrabold text-xs whitespace-nowrap shadow-xs transition-[background-color,transform] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"

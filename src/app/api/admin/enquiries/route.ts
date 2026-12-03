@@ -7,7 +7,7 @@ import { Prisma } from '@prisma/client';
 
 export async function GET(request: Request) {
   try {
-    const session = await getAdminSession();
+    const session = await getAdminSession(request);
     if (!session) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }

@@ -18,12 +18,24 @@ import {
   FOOTER_SERVICE_LINKS,
   FOOTER_LEGAL_LINKS,
   MAIN_NAV_ITEMS,
-  CONTACT_DETAILS,
 } from "@/lib/constants/navigation";
+import {
+  buildWhatsAppHref,
+  DEFAULT_GLOBAL_CONTENT,
+  GlobalBrandContent,
+} from "@/lib/cms/pageContentDefaults";
 
-export default function Footer() {
+export default function Footer({
+  globalContent = DEFAULT_GLOBAL_CONTENT,
+}: {
+  globalContent?: GlobalBrandContent;
+}) {
   const pathname = usePathname();
   const currentYear = new Date().getFullYear();
+  const whatsappUrl = buildWhatsAppHref(
+    globalContent.whatsappNumber,
+    globalContent.whatsappGreeting
+  );
 
   // Do not render customer footer on admin portal pages
   if (pathname?.startsWith("/admin")) {
@@ -76,23 +88,23 @@ export default function Footer() {
               </Link>
 
               <p className="text-sm text-slate-300 leading-relaxed max-w-sm font-sans">
-                Key2Drive is a premier acting driver service platform delivering verified, professional drivers directly to your vehicle for city traffic, outstation trips, family duties, and airport transfers.
+                {globalContent.footerTagline}
               </p>
 
               {/* Direct Reach Action Buttons */}
               <div className="pt-2 flex flex-wrap items-center gap-2.5">
                 <a
-                  href={`tel:${CONTACT_DETAILS.phoneTel}`}
+                  href={`tel:${globalContent.phoneTel}`}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition-[background-color,transform] duration-150 active:scale-[0.97] shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
                   title="Call Now for Instant Dispatch"
-                  aria-label={`Call dispatch at ${CONTACT_DETAILS.phoneDisplay}`}
+                  aria-label={`Call dispatch at ${globalContent.phoneDisplay}`}
                 >
                   <Phone className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Call Now</span>
                 </a>
 
                 <a
-                  href={CONTACT_DETAILS.whatsappUrl}
+                  href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold transition-[background-color,transform] duration-150 active:scale-[0.97] shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
@@ -170,12 +182,12 @@ export default function Footer() {
                   </div>
                   <div>
                     <a
-                      href={`tel:${CONTACT_DETAILS.phoneTel}`}
+                      href={`tel:${globalContent.phoneTel}`}
                       className="hover:text-brand-orange transition-colors font-extrabold text-white text-sm block tabular-nums focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-orange rounded"
                       title="Tap to Call Now"
                     >
                       <span className="text-brand-orange font-bold mr-1.5">Call Now:</span>
-                      <span translate="no">{CONTACT_DETAILS.phoneDisplay}</span>
+                      <span translate="no">{globalContent.phoneDisplay}</span>
                     </a>
                     <span className="text-[10px] text-brand-orange font-sans block">
                       Click to Call • 24/7 Dispatch Desk
@@ -189,10 +201,10 @@ export default function Footer() {
                   </div>
                   <div>
                     <a
-                      href={`mailto:${CONTACT_DETAILS.emailMailto}`}
+                      href={`mailto:${globalContent.emailDisplay}`}
                       className="hover:text-brand-orange transition-colors font-medium text-slate-200 text-xs block focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-orange rounded"
                     >
-                      {CONTACT_DETAILS.emailDisplay}
+                      {globalContent.emailDisplay}
                     </a>
                     <span className="text-[10px] text-slate-400 font-sans block">
                       Commercial & Bookings
@@ -206,7 +218,7 @@ export default function Footer() {
                   </div>
                   <div>
                     <span className="text-slate-300 text-xs block leading-relaxed">
-                      {CONTACT_DETAILS.addressDisplay}
+                      {globalContent.addressDisplay}
                     </span>
                   </div>
                 </div>
@@ -221,7 +233,7 @@ export default function Footer() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
             <div>
-              © {currentYear} Key2Drive Mobility Solutions Pvt. Ltd. All rights reserved.
+              © {currentYear} {globalContent.copyrightText}
             </div>
 
             {/* Legal Links */}

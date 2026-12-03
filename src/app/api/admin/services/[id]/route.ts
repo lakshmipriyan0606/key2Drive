@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth";
+import { requireSuperAdminSession } from "@/lib/rbac";
 import {
   getServiceBySlug,
   updateService,
@@ -86,14 +87,13 @@ export async function PUT(
   props: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getAdminSession(request);
-    if (!session) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireSuperAdminSession(request);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     const { id } = await props.params;
     const json = await request.json();
-    const author = (session as any).name || (session as any).email || "Admin";
+    const author = session.user.name || session.user.email || "Super Admin";
 
     if (json.image && !json.imageUrl) {
       json.imageUrl = json.image;
@@ -145,10 +145,8 @@ export async function DELETE(
   props: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getAdminSession(request);
-    if (!session) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireSuperAdminSession(request);
+    if (auth.error) return auth.error;
 
     const { id } = await props.params;
     const deleted = await deleteService(id);

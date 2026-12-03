@@ -9,9 +9,22 @@ import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import BrandLogo from "@/components/ui/BrandLogo";
 import MobileNav from "@/components/layout/MobileNav";
 import ButtonMotion from "@/components/ui/ButtonMotion";
-import { CONTACT_DETAILS, MAIN_NAV_ITEMS } from "@/lib/constants/navigation";
+import { MAIN_NAV_ITEMS } from "@/lib/constants/navigation";
+import {
+  buildWhatsAppHref,
+  DEFAULT_GLOBAL_CONTENT,
+  GlobalBrandContent,
+} from "@/lib/cms/pageContentDefaults";
 
-export default function Header() {
+export default function Header({
+  globalContent = DEFAULT_GLOBAL_CONTENT,
+}: {
+  globalContent?: GlobalBrandContent;
+}) {
+  const whatsappUrl = buildWhatsAppHref(
+    globalContent.whatsappNumber,
+    globalContent.whatsappGreeting
+  );
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState<boolean>(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState<boolean>(false);
@@ -91,7 +104,7 @@ export default function Header() {
             {/* Right Action: 3-Way Reach (WhatsApp, Call, Book - Visible on lg: 1024px and above) */}
             <div className="hidden lg:flex items-center gap-2.5 xl:gap-3 shrink-0">
               <motion.a
-                href={CONTACT_DETAILS.whatsappUrl}
+                href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 whileHover={{ y: -1, scale: 1.02 }}
@@ -105,18 +118,18 @@ export default function Header() {
               </motion.a>
 
               <motion.a
-                href={`tel:${CONTACT_DETAILS.phoneTel}`}
+                href={`tel:${globalContent.phoneTel}`}
                 whileHover={{ y: -1, scale: 1.02 }}
                 whileTap={{ scale: 0.97 }}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/30 text-brand-orange hover:bg-amber-500/25 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange focus-visible:ring-offset-2 focus-visible:ring-offset-brand-navy tabular-nums"
                 title="Call Now for Instant Driver Dispatch"
-                aria-label={`Call Key2Drive dispatch at ${CONTACT_DETAILS.phoneDisplay}`}
+                aria-label={`Call ${globalContent.brandName} dispatch at ${globalContent.phoneDisplay}`}
               >
                 <Phone className="w-3.5 h-3.5 text-brand-orange" aria-hidden="true" />
                 <span>
                   Call Now
                   <span className="hidden xl:inline">
-                    : <span className="text-white font-semibold" translate="no">{CONTACT_DETAILS.phoneDisplay}</span>
+                    : <span className="text-white font-semibold" translate="no">{globalContent.phoneDisplay}</span>
                   </span>
                 </span>
               </motion.a>
@@ -136,10 +149,10 @@ export default function Header() {
             {/* Mobile & Tablet Actions (Visible below lg: < 1024px) */}
             <div className="flex lg:hidden items-center gap-1.5 sm:gap-2 shrink-0">
               <motion.a
-                href={`tel:${CONTACT_DETAILS.phoneTel}`}
+                href={`tel:${globalContent.phoneTel}`}
                 whileTap={{ scale: 0.95 }}
                 className="w-9 h-9 sm:w-auto sm:px-3 sm:py-1.5 rounded-xl bg-amber-500/15 text-brand-orange border border-amber-500/30 flex items-center justify-center sm:gap-1 text-xs font-bold hover:bg-amber-500/25 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange tabular-nums shrink-0"
-                aria-label={`Call dispatch at ${CONTACT_DETAILS.phoneDisplay}`}
+                aria-label={`Call dispatch at ${globalContent.phoneDisplay}`}
                 title="Call Now"
               >
                 <Phone className="w-3.5 h-3.5 text-brand-orange shrink-0" aria-hidden="true" />
@@ -147,7 +160,7 @@ export default function Header() {
               </motion.a>
 
               <motion.a
-                href={CONTACT_DETAILS.whatsappUrl}
+                href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 whileTap={{ scale: 0.95 }}
@@ -205,6 +218,7 @@ export default function Header() {
         isOpen={isMobileNavOpen}
         onClose={handleCloseMobileNav}
         triggerRef={menuButtonRef}
+        globalContent={globalContent}
       />
     </>
   );

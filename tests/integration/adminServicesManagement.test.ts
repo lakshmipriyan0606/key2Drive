@@ -18,7 +18,7 @@ describe('Admin Services & Content Management Integration Suite', () => {
         id: 'admin_test_svc',
         email: 'admin@key2drive.com',
         name: 'Master Admin',
-        role: 'ADMIN',
+        role: 'SUPER_ADMIN',
       },
       sessionId: 'sess_test_svc',
       token: 'tok_test_svc',
@@ -222,7 +222,7 @@ describe('Admin Services & Content Management Integration Suite', () => {
 
     // 5. Draft service IS visible with preview=true for an authenticated admin
     vi.spyOn(authModule, 'getAdminSession').mockResolvedValue({
-      user: { id: 'admin_test_svc', email: 'admin@key2drive.com', name: 'Master Admin', role: 'ADMIN' },
+      user: { id: 'admin_test_svc', email: 'superadmin@key2drive.com', name: 'Master Admin', role: 'SUPER_ADMIN' },
       sessionId: 'sess_test_svc',
       token: 'tok_test_svc',
       expiresAt: new Date(Date.now() + 86400000),

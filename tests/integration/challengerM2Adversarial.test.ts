@@ -14,7 +14,7 @@ describe('Challenger M2-2 Empirical Adversarial Suite', () => {
     id: 'admin_challenger_001',
     email: 'admin@key2drive.com',
     name: 'Master Admin',
-    role: 'ADMIN',
+    role: 'SUPER_ADMIN',
   };
 
   beforeAll(async () => {

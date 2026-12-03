@@ -91,7 +91,7 @@ export function verifyAdminToken(token: string): TokenPayload | null {
       return null;
     }
 
-    if (payload.rl !== 'ADMIN' && payload.rl !== 'STAFF') {
+    if (payload.rl !== 'SUPER_ADMIN' && payload.rl !== 'ADMIN' && payload.rl !== 'STAFF') {
       return null;
     }
 

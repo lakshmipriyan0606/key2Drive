@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ZodError, z } from 'zod';
 import prisma from '@/lib/db';
-import { getAdminSession } from '@/lib/auth';
+import { requireSuperAdminSession } from '@/lib/rbac';
 import { EnquiryUpdateSchema } from '@/lib/validations/enquiry';
 
 const ExtendedEnquiryUpdateSchema = EnquiryUpdateSchema.extend({
@@ -13,10 +13,9 @@ export async function PATCH(
   props: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getAdminSession();
-    if (!session) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireSuperAdminSession(request);
+    if (auth.error) return auth.error;
+    const session = auth.session;
 
     const { id } = await props.params;
     const json = await request.json();

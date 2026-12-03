@@ -1,21 +1,26 @@
 import type { MetadataRoute } from "next";
+import { isNonProdPreviewEnv, SITE_BASE_URL } from "@/lib/seo/seoRepository";
 
 export default function robots(): MetadataRoute.Robots {
-  const baseUrl = "https://www.key2drivers.in";
+  if (isNonProdPreviewEnv()) {
+    return {
+      rules: [
+        {
+          userAgent: "*",
+          disallow: "/",
+        },
+      ],
+    };
+  }
 
   return {
     rules: [
       {
         userAgent: "*",
         allow: "/",
-        disallow: [
-          "/admin/",
-          "/api/",
-        ],
+        disallow: ["/admin/", "/api/"],
       },
     ],
-    sitemap: `${baseUrl}/sitemap.xml`,
-    host: baseUrl,
+    sitemap: `${SITE_BASE_URL}/sitemap.xml`,
   };
 }
-

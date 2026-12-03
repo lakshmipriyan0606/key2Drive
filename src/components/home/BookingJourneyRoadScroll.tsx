@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useRef, useState, useCallback } from "react";
+import React, { useEffect, useRef, useState, useCallback, useMemo } from "react";
+import type { JourneyStepContent } from "@/lib/cms/pageContentDefaults";
 
 // Normalized road path progress corresponding to the 3 pins
 const PIN_PROGRESS = {
@@ -70,7 +71,26 @@ const JOURNEY_STEPS: readonly JourneyStepData[] = [
   },
 ];
 
-export default function BookingJourneyRoadScroll() {
+interface BookingJourneyRoadScrollProps {
+  badge?: string;
+  heading?: string;
+  subtitle?: string;
+  steps?: JourneyStepContent[];
+}
+
+export default function BookingJourneyRoadScroll({
+  badge = "Easy 3-Step Booking",
+  heading = "How to Book an Acting Driver in Chennai",
+  subtitle = "Book an experienced, background-verified driver for your own car in three effortless steps with transparent pricing and zero paperwork.",
+  steps: customSteps,
+}: BookingJourneyRoadScrollProps = {}) {
+  const mergedSteps = useMemo(() => {
+    if (!customSteps || customSteps.length === 0) return JOURNEY_STEPS;
+    return JOURNEY_STEPS.map((defStep, idx) => {
+      const override = customSteps[idx];
+      return override ? { ...defStep, ...override, num: defStep.num } : defStep;
+    });
+  }, [customSteps]);
   const scrollSectionRef = useRef<HTMLElement | null>(null);
   const horizontalTrackRef = useRef<HTMLDivElement | null>(null);
   const roadPathRef = useRef<SVGPathElement | null>(null);
@@ -412,21 +432,21 @@ export default function BookingJourneyRoadScroll() {
       <div className="md:hidden relative max-w-xl mx-auto px-4">
         <header className="text-center space-y-2 mb-7">
           <span className="block text-xs font-bold tracking-wider uppercase text-[#EA580C]">
-            Easy 3-Step Booking
+            {badge}
           </span>
 
           <h2 className="text-2xl font-extrabold tracking-tight text-[#0F172A] leading-tight">
-            How to Book an Acting Driver in Chennai
+            {heading}
           </h2>
 
           <p className="text-xs text-[#475569] leading-relaxed">
-            Book an experienced, background-verified driver for your own car in three effortless steps with transparent pricing and zero paperwork.
+            {subtitle}
           </p>
 
           {/* Compact Single-Line Step Selector Pills */}
           <div className="pt-1">
             <div className="grid grid-cols-3 gap-1 bg-white p-1 rounded-xl border border-slate-200/90 shadow-xs">
-              {JOURNEY_STEPS.map((step) => {
+              {mergedSteps.map((step) => {
                 const isActive = activeStep === step.num;
                 return (
                   <button
@@ -460,7 +480,7 @@ export default function BookingJourneyRoadScroll() {
             />
           </div>
 
-          {JOURNEY_STEPS.map((step) => {
+          {mergedSteps.map((step) => {
             const isCurrent = activeStep === step.num;
             const isPassed = activeStep >= step.num;
             return (
@@ -541,20 +561,20 @@ export default function BookingJourneyRoadScroll() {
         {/* TOP HEADER & INTERACTIVE STEP CONTROLS */}
         <header className="relative z-30 max-w-6xl mx-auto w-full px-6 text-center shrink-0">
           <span className="block text-xs font-bold tracking-wider uppercase text-[#EA580C] mb-1.5">
-            Easy 3-Step Booking
+            {badge}
           </span>
 
           <h2 className="text-3xl lg:text-4xl font-extrabold tracking-tight text-[#0F172A] leading-tight">
-            How to Book an Acting Driver in Chennai
+            {heading}
           </h2>
 
           <p className="mt-1.5 text-sm lg:text-base text-[#475569] leading-relaxed max-w-2xl mx-auto">
-            Book an experienced, background-verified driver for your own car in three effortless steps with transparent pricing and zero paperwork.
+            {subtitle}
           </p>
 
           {/* Clickable Step Jump Pills */}
           <div className="mt-3.5 inline-flex items-center justify-center gap-2 bg-white/95 backdrop-blur-md p-1.5 rounded-2xl border border-slate-200/90 shadow-sm">
-            {JOURNEY_STEPS.map((step) => (
+            {mergedSteps.map((step) => (
               <button
                 key={step.num}
                 type="button"
@@ -863,18 +883,20 @@ export default function BookingJourneyRoadScroll() {
                 </div>
                 <div>
                   <span className="block text-xs font-bold uppercase tracking-wider text-[#EA580C]">
-                    Step 01 &bull; Trip Request
+                    {mergedSteps[0]?.eyebrow}
                   </span>
-                  <span className="text-[12px] font-medium text-slate-400 block">Call, WhatsApp or Web</span>
+                  <span className="text-[12px] font-medium text-slate-400 block">
+                    {mergedSteps[0]?.sublabel}
+                  </span>
                 </div>
               </div>
 
               <h3 className="text-lg sm:text-xl font-bold text-[#0F172A] mb-2 leading-snug">
-                Share Your Trip Details
+                {mergedSteps[0]?.title}
               </h3>
 
               <p className="text-xs sm:text-[13.5px] text-[#475569] leading-relaxed">
-                Contact us with your pickup location in Chennai, date, start time, and car type (manual or automatic). Book quickly by phone, WhatsApp, or our simple online form.
+                {mergedSteps[0]?.description}
               </p>
             </article>
 
@@ -904,18 +926,20 @@ export default function BookingJourneyRoadScroll() {
                 </div>
                 <div>
                   <span className="block text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Step 02 &bull; Driver Dispatch
+                    {mergedSteps[1]?.eyebrow}
                   </span>
-                  <span className="text-[12px] font-medium text-slate-400 block">Police &amp; DL Verified</span>
+                  <span className="text-[12px] font-medium text-slate-400 block">
+                    {mergedSteps[1]?.sublabel}
+                  </span>
                 </div>
               </div>
 
               <h3 className="text-lg sm:text-xl font-bold text-[#0F172A] mb-2 leading-snug">
-                Driver &amp; Rate Confirmation
+                {mergedSteps[1]?.title}
               </h3>
 
               <p className="text-xs sm:text-[13.5px] text-[#475569] leading-relaxed">
-                Our dispatch desk assigns an experienced, background-verified driver nearest to you and locks in your transparent fixed fare before the trip begins.
+                {mergedSteps[1]?.description}
               </p>
             </article>
 
@@ -945,18 +969,20 @@ export default function BookingJourneyRoadScroll() {
                 </div>
                 <div>
                   <span className="block text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Step 03 &bull; Doorstep Arrival
+                    {mergedSteps[2]?.eyebrow}
                   </span>
-                  <span className="text-[12px] font-medium text-slate-400 block">Pay After Journey</span>
+                  <span className="text-[12px] font-medium text-slate-400 block">
+                    {mergedSteps[2]?.sublabel}
+                  </span>
                 </div>
               </div>
 
               <h3 className="text-lg sm:text-xl font-bold text-[#0F172A] mb-2 leading-snug">
-                Doorstep Pickup &amp; Safe Journey
+                {mergedSteps[2]?.title}
               </h3>
 
               <p className="text-xs sm:text-[13.5px] text-[#475569] leading-relaxed">
-                Your driver arrives punctually at your doorstep and drives your car safely through Chennai traffic. Sit back, relax, and pay only after completing your journey.
+                {mergedSteps[2]?.description}
               </p>
             </article>
           </div>

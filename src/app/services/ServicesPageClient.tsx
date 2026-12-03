@@ -31,6 +31,13 @@ import ScrollRevealSection, {
 } from "@/components/ui/ScrollRevealSection";
 import { SEED_SERVICES } from "@/lib/data/seedData";
 import { CONTACT_DETAILS, getServiceWhatsAppUrl } from "@/lib/constants/navigation";
+import {
+  buildWhatsAppHref,
+  DEFAULT_GLOBAL_CONTENT,
+  DEFAULT_SERVICES_OVERVIEW_CONTENT,
+  GlobalBrandContent,
+  ServicesOverviewContent,
+} from "@/lib/cms/pageContentDefaults";
 
 interface ServiceItem {
   id: string;
@@ -82,7 +89,19 @@ const CATEGORY_TABS = [
   { id: "corporate", label: "Corporate & Monthly", slugs: ["corporate-chauffeur", "personal-chauffeur", "corporate-services"] },
 ];
 
-export default function ServicesPageClient() {
+interface ServicesPageClientProps {
+  content?: ServicesOverviewContent;
+  globalContent?: GlobalBrandContent;
+}
+
+export default function ServicesPageClient({
+  content = DEFAULT_SERVICES_OVERVIEW_CONTENT,
+  globalContent = DEFAULT_GLOBAL_CONTENT,
+}: ServicesPageClientProps = {}) {
+  const whatsappUrl = buildWhatsAppHref(
+    globalContent.whatsappNumber,
+    globalContent.whatsappGreeting
+  );
   const [services, setServices] = useState<ServiceItem[]>(SEED_SERVICES as any);
   const [loading, setLoading] = useState<boolean>(false);
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
@@ -139,22 +158,22 @@ export default function ServicesPageClient() {
             {/* Left title & subtitle */}
             <div className="lg:col-span-7 space-y-4 text-left">
               <h1 className="text-3xl sm:text-5xl font-heading font-extrabold tracking-tight text-white leading-tight text-balance">
-                Car Driver Services in Chennai
+                {content.heroTitle}
               </h1>
               <p className="text-white/80 text-sm sm:text-base max-w-xl leading-relaxed font-sans font-normal">
-                Key2Drive provides professional, background-verified drivers for your own car across Chennai. Compare our specialized services below to find the ideal option for your trip, or call our 24/7 dispatch desk.
+                {content.heroSubtitle}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <a
-                  href={`tel:${CONTACT_DETAILS.phoneTel}`}
+                  href={`tel:${globalContent.phoneTel}`}
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-md transition-transform active:scale-95"
                 >
                   <Phone className="w-3.5 h-3.5" />
-                  <span>Call Dispatch: {CONTACT_DETAILS.phoneDisplay}</span>
+                  <span>Call Dispatch: {globalContent.phoneDisplay}</span>
                 </a>
                 <a
-                  href={CONTACT_DETAILS.whatsappUrl}
+                  href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold text-xs shadow-md transition-transform active:scale-95"
@@ -169,18 +188,18 @@ export default function ServicesPageClient() {
             <div className="lg:col-span-5 relative hidden sm:block">
               <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-white/10 bg-brand-navy-deep aspect-[16/9] group">
                 <img
-                  src="/images/chauffeur-indian.jpg"
-                  alt="Car Driver Services in Chennai - Key2Drive"
+                  src={content.heroImage}
+                  alt={content.heroImageAlt}
                   width={600}
                   height={340}
                   className="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-700"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-brand-navy via-transparent to-transparent opacity-70 pointer-events-none" aria-hidden="true" />
                 <div className="absolute bottom-3 left-3 right-3 p-3 rounded-xl bg-brand-navy/85 backdrop-blur-md border border-white/10 flex items-center justify-between text-xs">
-                  <span className="font-bold text-white text-xs">Manual & Automatic Certified Drivers</span>
+                  <span className="font-bold text-white text-xs">{content.heroBannerTitle}</span>
                   <span className="text-emerald-400 font-bold text-[11px] flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
-                    Available 24/7
+                    {content.heroBannerStatus}
                   </span>
                 </div>
               </div>
@@ -321,7 +340,7 @@ export default function ServicesPageClient() {
 
                         <div className="flex items-center gap-2 w-full">
                           <a
-                            href={`tel:${CONTACT_DETAILS.phoneTel}`}
+                            href={`tel:${globalContent.phoneTel}`}
                             className="flex-1 py-2 px-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs shadow-xs transition-colors active:scale-95 flex items-center justify-center gap-1"
                             title="Call Dispatch"
                           >

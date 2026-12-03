@@ -1,10 +1,13 @@
 import type { Metadata, Viewport } from "next";
+import Script from "next/script";
 import "./globals.css";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import SonnerToaster from "@/components/ui/SonnerToaster";
 import FloatingContactBar from "@/components/ui/FloatingContactBar";
 import VisitorTracker from "@/components/analytics/VisitorTracker";
+import { getGlobalContent } from "@/lib/cms/pageContentRepository";
+import { isNonProdPreviewEnv } from "@/lib/seo/seoRepository";
 
 export const viewport: Viewport = {
   themeColor: "#11243D",
@@ -53,17 +56,23 @@ export const metadata: Metadata = {
       "Hire a verified acting driver in Chennai for your own car. Hourly, full-day, airport and outstation. 24/7 service, no surge pricing. Call or WhatsApp now.",
     images: ["/images/chauffeur-indian.jpg"],
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      "max-video-preview": -1,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-    },
-  },
+  robots: isNonProdPreviewEnv()
+    ? {
+        index: false,
+        follow: false,
+        googleBot: { index: false, follow: false },
+      }
+    : {
+        index: true,
+        follow: true,
+        googleBot: {
+          index: true,
+          follow: true,
+          "max-video-preview": -1,
+          "max-image-preview": "large",
+          "max-snippet": -1,
+        },
+      },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "32x32" },
@@ -80,36 +89,32 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
   const gaId = process.env.NEXT_PUBLIC_GA_ID || "G-L9W9T6354J";
+  const globalContent = await getGlobalContent();
 
   return (
     <html lang="en" className="scroll-smooth font-sans h-full antialiased">
-      <head>
-        {/* Google Analytics GA4 (gtag.js) in <head> for Google Search Console Verification & Analytics */}
-        <script
-          async
-          src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
-        />
-        <script
-          id="google-analytics"
-          dangerouslySetInnerHTML={{
-            __html: `
-              window.dataLayer = window.dataLayer || [];
-              function gtag(){dataLayer.push(arguments);}
-              gtag('js', new Date());
-              gtag('config', '${gaId}', {
-                page_path: window.location.pathname,
-              });
-            `,
-          }}
-        />
-      </head>
       <body className="min-h-screen bg-brand-warm-bg text-brand-text flex flex-col font-sans selection:bg-brand-orange/20 selection:text-brand-navy">
+        {/* Google Analytics GA4 loaded afterInteractive per Core Web Vitals rules */}
+        <Script
+          src={`https://www.googletagmanager.com/gtag/js?id=${gaId}`}
+          strategy="afterInteractive"
+        />
+        <Script id="google-analytics" strategy="afterInteractive">
+          {`
+            window.dataLayer = window.dataLayer || [];
+            function gtag(){dataLayer.push(arguments);}
+            gtag('js', new Date());
+            gtag('config', '${gaId}', {
+              page_path: window.location.pathname,
+            });
+          `}
+        </Script>
         {/* Accessible skip link for keyboard & assistive technology users */}
         <a
           href="#main-content"
@@ -119,7 +124,7 @@ export default function RootLayout({
         </a>
 
         {/* Global Application Header */}
-        <Header />
+        <Header globalContent={globalContent} />
 
         {/* Main Semantic Landmark */}
         <main id="main-content" className="flex-1 focus:outline-none" tabIndex={-1}>
@@ -127,10 +132,10 @@ export default function RootLayout({
         </main>
 
         {/* Global Application Footer */}
-        <Footer />
+        <Footer globalContent={globalContent} />
 
         {/* Global Sticky Call & WhatsApp Instant Action Dock */}
-        <FloatingContactBar />
+        <FloatingContactBar globalContent={globalContent} />
 
         {/* Emil Kowalski Sonner Toast Notification Center */}
         <SonnerToaster />

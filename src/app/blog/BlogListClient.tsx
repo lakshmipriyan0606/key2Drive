@@ -16,6 +16,10 @@ import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 import { BLOG_CATEGORIES, type BlogPostItem } from "@/lib/blogs/constants";
 import { CONTACT_DETAILS } from "@/lib/constants/navigation";
+import {
+  BlogOverviewContent,
+  DEFAULT_BLOG_OVERVIEW_CONTENT,
+} from "@/lib/cms/pageContentDefaults";
 
 function formatArticleDate(iso: string): string {
   try {
@@ -29,7 +33,13 @@ function formatArticleDate(iso: string): string {
   }
 }
 
-export default function BlogListClient({ posts: initialPosts }: { posts: BlogPostItem[] }) {
+export default function BlogListClient({
+  posts: initialPosts,
+  headerContent = DEFAULT_BLOG_OVERVIEW_CONTENT,
+}: {
+  posts: BlogPostItem[];
+  headerContent?: BlogOverviewContent;
+}) {
   const [posts, setPosts] = useState<BlogPostItem[]>(initialPosts);
   const [search, setSearch] = useState<string>("");
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
@@ -89,11 +99,11 @@ export default function BlogListClient({ posts: initialPosts }: { posts: BlogPos
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 space-y-6">
           <div className="max-w-3xl space-y-3">
             <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight leading-tight font-manrope">
-              Chennai Acting Driver Guides &amp;{" "}
-              <span className="text-brand-orange">Travel Insights</span>
+              {headerContent.heroTitle}{" "}
+              <span className="text-brand-orange">{headerContent.heroTitleHighlight}</span>
             </h1>
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-              Practical tips on safe driver verification, airport pickup planning, highway outstation checklists, and stress-free commuting in your personal car across Tamil Nadu.
+              {headerContent.heroSubtitle}
             </p>
           </div>
 
@@ -156,7 +166,7 @@ export default function BlogListClient({ posts: initialPosts }: { posts: BlogPos
                 />
                 <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-navy/90 backdrop-blur-sm text-white text-[11px] font-bold shadow">
                   <Sparkles className="w-3 h-3 text-brand-orange" />
-                  <span>Featured Guide</span>
+                  <span>{headerContent.featuredBadge}</span>
                 </div>
               </div>
 

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
+import { requireSuperAdminSession } from "@/lib/rbac";
 import { deleteBlogPost, getBlogById, updateBlogPost } from "@/lib/blogs/blogRepository";
 
 export const dynamic = "force-dynamic";
@@ -34,10 +35,8 @@ export async function PUT(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getAdminSession(request);
-    if (!session) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireSuperAdminSession(request);
+    if (auth.error) return auth.error;
 
     const { id } = await params;
     const body = await request.json().catch(() => null);
@@ -103,10 +102,8 @@ export async function DELETE(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getAdminSession(request);
-    if (!session) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireSuperAdminSession(request);
+    if (auth.error) return auth.error;
 
     const { id } = await params;
     const existing = await getBlogById(id);

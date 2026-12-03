@@ -3,6 +3,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { useAdminRole } from "../AdminLayoutClient";
 import {
   Layers,
   Plus,
@@ -115,6 +116,7 @@ const CHENNAI_SUGGESTED_LOCALITIES = [
 ];
 
 export default function AdminServicesManagementPage() {
+  const { isReadOnly } = useAdminRole();
   const [services, setServices] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -1017,13 +1019,15 @@ export default function AdminServicesManagementPage() {
             <span>Refresh</span>
           </button>
 
-          <button
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#F28C00] hover:bg-[#e08200] text-white text-xs font-bold shadow-md transition-transform active:scale-95"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add New Service</span>
-          </button>
+          {!isReadOnly && (
+            <button
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#F28C00] hover:bg-[#e08200] text-white text-xs font-bold shadow-md transition-transform active:scale-95"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add New Service</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -1179,8 +1183,9 @@ export default function AdminServicesManagementPage() {
                       <td className="py-4 px-4">
                         <button
                           onClick={() => handleToggleStatus(service)}
-                          title="Click to toggle publish status"
-                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition-transform active:scale-95 ${
+                          disabled={isReadOnly}
+                          title={isReadOnly ? "Read-only Admin" : "Click to toggle publish status"}
+                          className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-bold transition-transform active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed ${
                             isPublished
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100"
                               : "bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100"
@@ -1213,37 +1218,41 @@ export default function AdminServicesManagementPage() {
                             <ExternalLink className="w-3.5 h-3.5" />
                           </Link>
 
-                          {/* Duplicate */}
-                          <button
-                            onClick={() => handleDuplicate(service)}
-                            disabled={duplicatingId === service.id}
-                            title="Duplicate service as Draft"
-                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors"
-                          >
-                            <Copy className={`w-3.5 h-3.5 ${duplicatingId === service.id ? "animate-spin" : ""}`} />
-                          </button>
+                          {!isReadOnly && (
+                            <>
+                              {/* Duplicate */}
+                              <button
+                                onClick={() => handleDuplicate(service)}
+                                disabled={duplicatingId === service.id}
+                                title="Duplicate service as Draft"
+                                className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition-colors"
+                              >
+                                <Copy className={`w-3.5 h-3.5 ${duplicatingId === service.id ? "animate-spin" : ""}`} />
+                              </button>
 
-                          {/* Edit */}
-                          <button
-                            onClick={() => openEditModal(service)}
-                            title="Edit full service content"
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#11243D] text-white font-bold hover:bg-[#1a385f] transition-colors"
-                          >
-                            <Edit3 className="w-3 h-3" />
-                            <span>Edit</span>
-                          </button>
+                              {/* Edit */}
+                              <button
+                                onClick={() => openEditModal(service)}
+                                title="Edit full service content"
+                                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#11243D] text-white font-bold hover:bg-[#1a385f] transition-colors"
+                              >
+                                <Edit3 className="w-3 h-3" />
+                                <span>Edit</span>
+                              </button>
 
-                          {/* Delete */}
-                          <button
-                            onClick={() => {
-                              setServiceToDelete(service);
-                              setDeleteModalOpen(true);
-                            }}
-                            title="Delete service"
-                            className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                              {/* Delete */}
+                              <button
+                                onClick={() => {
+                                  setServiceToDelete(service);
+                                  setDeleteModalOpen(true);
+                                }}
+                                title="Delete service"
+                                className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition-colors"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </td>
                     </tr>

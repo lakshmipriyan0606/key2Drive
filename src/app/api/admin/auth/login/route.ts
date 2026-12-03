@@ -3,6 +3,7 @@ import { ZodError } from 'zod';
 import prisma from '@/lib/db';
 import { AdminLoginSchema } from '@/lib/validations/auth';
 import { verifyPassword, createAdminSession, SESSION_COOKIE_NAME } from '@/lib/auth';
+import { ensureAdminRoleSetup, getPermissionsForRole, resolveAdminAccessRole } from '@/lib/rbac';
 import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
 
 export async function POST(request: Request) {
@@ -30,6 +31,9 @@ export async function POST(request: Request) {
     const json = await request.json();
     const validated = AdminLoginSchema.parse(json);
 
+    // Ensure both Super Admin & Read-Only Admin RBAC profiles exist
+    await ensureAdminRoleSetup();
+
     const user = await prisma.user.findUnique({
       where: { email: validated.email },
     });
@@ -56,12 +60,16 @@ export async function POST(request: Request) {
       );
     }
 
+    // Resolve effective RBAC role (SUPER_ADMIN vs ADMIN)
+    const accessRole = await resolveAdminAccessRole(user.email, user.role);
+    const permissions = getPermissionsForRole(accessRole);
+
     // Creates serverless-proof signed session and sets cookie
     const session = await createAdminSession(user.id, {
       id: user.id,
       email: user.email,
       name: user.name,
-      role: user.role,
+      role: accessRole,
     });
 
     const isProduction = process.env.NODE_ENV === 'production';
@@ -72,7 +80,8 @@ export async function POST(request: Request) {
           id: user.id,
           email: user.email,
           name: user.name,
-          role: user.role,
+          role: accessRole,
+          permissions,
         },
         message: 'Admin authentication successful.',
       },

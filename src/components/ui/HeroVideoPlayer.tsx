@@ -1,9 +1,25 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
-import { Play, Pause, Volume2, VolumeX, RotateCcw } from "lucide-react";
+import { Play, Pause, Volume2, VolumeX, RotateCcw, ShieldCheck } from "lucide-react";
 
-export default function HeroVideoPlayer() {
+interface HeroVideoPlayerProps {
+  posterUrl?: string;
+  posterAlt?: string;
+  videoUrl?: string;
+  showVideo?: boolean;
+  badgeVerified?: string;
+  badgeLocation?: string;
+}
+
+export default function HeroVideoPlayer({
+  posterUrl = "/images/chauffeur-indian.jpg",
+  posterAlt = "Professional Indian Acting Driver for Personal Cars",
+  videoUrl = "/videos/heroclip.mp4",
+  showVideo = true,
+  badgeVerified,
+  badgeLocation,
+}: HeroVideoPlayerProps) {
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
   const [isMuted, setIsMuted] = useState<boolean>(true);
   const [isLoaded, setIsLoaded] = useState<boolean>(false);
@@ -75,36 +91,65 @@ export default function HeroVideoPlayer() {
     <div className="relative rounded-3xl overflow-hidden border border-white/10 shadow-2xl group bg-brand-navy-deep isolate transform-gpu">
       {/* 1. Automotive Video Clip with Fallback Poster strictly positioned within card bounds */}
       <div className="relative w-full h-[280px] sm:h-[380px] lg:h-[450px] overflow-hidden rounded-3xl isolate">
-        <video
-          ref={videoRef}
-          autoPlay
-          loop
-          muted={isMuted}
-          playsInline
-          onLoadedData={() => setIsLoaded(true)}
-          poster="/images/chauffeur-indian.jpg"
-          className="absolute inset-0 w-full h-full object-cover object-center rounded-3xl transition-transform duration-700 group-hover:scale-105 pointer-events-auto"
-        >
-          <source src="/videos/heroclip.mp4" type="video/mp4" />
-        </video>
+        {showVideo && videoUrl ? (
+          <video
+            key={videoUrl}
+            ref={videoRef}
+            autoPlay
+            loop
+            muted={isMuted}
+            playsInline
+            onLoadedData={() => setIsLoaded(true)}
+            poster={posterUrl}
+            className="absolute inset-0 w-full h-full object-cover object-center rounded-3xl transition-transform duration-700 group-hover:scale-105 pointer-events-auto"
+          >
+            <source
+              src={videoUrl}
+              type={
+                videoUrl.toLowerCase().includes(".webm")
+                  ? "video/webm"
+                  : videoUrl.toLowerCase().includes(".mov")
+                  ? "video/quicktime"
+                  : "video/mp4"
+              }
+            />
+          </video>
+        ) : null}
 
-        {/* Fallback poster while initializing */}
+        {/* Primary photo (and poster fallback while video initializes) */}
         <img
-          src="/images/chauffeur-indian.jpg"
-          alt="Professional Indian Acting Driver for Personal Cars"
+          src={posterUrl}
+          alt={posterAlt}
           width={800}
           height={450}
           className={`absolute inset-0 w-full h-full object-cover object-center rounded-3xl transition-opacity duration-500 pointer-events-none ${
-            isLoaded ? "opacity-0" : "opacity-100"
+            showVideo && videoUrl && isLoaded ? "opacity-0" : "opacity-100"
           }`}
           loading="eager"
         />
 
         {/* Gradient dark overlays for cinematic depth and contrast */}
         <div className="absolute inset-0 rounded-3xl bg-gradient-to-t from-brand-navy via-brand-navy/30 to-transparent opacity-80 pointer-events-none" aria-hidden="true" />
+
+        {(badgeVerified || badgeLocation) && (
+          <div className="absolute bottom-4 left-4 right-4 z-10 flex items-center justify-between gap-2 text-xs pointer-events-none">
+            {badgeVerified && (
+              <span className="inline-flex items-center gap-1.5 bg-emerald-500/90 text-white font-bold px-3 py-1 rounded-full shadow-md">
+                <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{badgeVerified}</span>
+              </span>
+            )}
+            {badgeLocation && (
+              <span className="bg-black/50 text-white/90 backdrop-blur-md px-3 py-1 rounded-full font-medium">
+                {badgeLocation}
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* 2. Top-right Video Player Controls (Play/Pause, Mute/Unmute, Restart) */}
+      {showVideo && videoUrl && (
       <div className="absolute top-4 right-4 z-20 flex items-center gap-2">
         <button
           onClick={togglePlay}
@@ -141,6 +186,7 @@ export default function HeroVideoPlayer() {
           <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
         </button>
       </div>
+      )}
     </div>
   );
 }

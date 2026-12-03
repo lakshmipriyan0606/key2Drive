@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
+import { useAdminRole } from "../AdminLayoutClient";
 import {
   BookOpen,
   Plus,
@@ -80,6 +81,7 @@ function toSlug(text: string): string {
 }
 
 export default function AdminBlogsPage() {
+  const { isReadOnly } = useAdminRole();
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
@@ -431,14 +433,16 @@ export default function AdminBlogsPage() {
             <span>Refresh</span>
           </button>
 
-          <button
-            type="button"
-            onClick={openCreateModal}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#F28C00] hover:bg-[#e08200] text-white text-xs font-bold shadow-md transition-transform active:scale-95"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Write New Post</span>
-          </button>
+          {!isReadOnly && (
+            <button
+              type="button"
+              onClick={openCreateModal}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#F28C00] hover:bg-[#e08200] text-white text-xs font-bold shadow-md transition-transform active:scale-95"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Write New Post</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -586,9 +590,10 @@ export default function AdminBlogsPage() {
                     <td className="py-4 px-4 whitespace-nowrap">
                       <button
                         type="button"
+                        disabled={isReadOnly}
                         onClick={() => handleQuickToggleStatus(post)}
-                        title="Click to toggle Published / Draft"
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                        title={isReadOnly ? "Read-only Admin" : "Click to toggle Published / Draft"}
+                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
                           post.status === "PUBLISHED"
                             ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
                             : "bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
@@ -616,9 +621,10 @@ export default function AdminBlogsPage() {
                       <div className="inline-flex items-center gap-1.5">
                         <button
                           type="button"
+                          disabled={isReadOnly}
                           onClick={() => handleToggleFeatured(post)}
-                          title={post.isFeatured ? "Unmark Featured" : "Set as Featured Spotlight"}
-                          className={`p-2 rounded-lg border transition-colors ${
+                          title={isReadOnly ? "Super Admin only" : post.isFeatured ? "Unmark Featured" : "Set as Featured Spotlight"}
+                          className={`p-2 rounded-lg border transition-colors disabled:opacity-45 disabled:pointer-events-none ${
                             post.isFeatured
                               ? "border-amber-300 bg-amber-50 text-amber-600"
                               : "border-slate-200 text-slate-400 hover:text-amber-600 hover:bg-slate-50"
@@ -638,23 +644,27 @@ export default function AdminBlogsPage() {
                           </Link>
                         )}
 
-                        <button
-                          type="button"
-                          onClick={() => openEditModal(post)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-navy text-white font-bold hover:bg-slate-800 transition-colors"
-                        >
-                          <Edit3 className="w-3 h-3" />
-                          <span>Edit</span>
-                        </button>
+                        {!isReadOnly && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openEditModal(post)}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-navy text-white font-bold hover:bg-slate-800 transition-colors"
+                            >
+                              <Edit3 className="w-3 h-3" />
+                              <span>Edit</span>
+                            </button>
 
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(post)}
-                          title="Delete Article"
-                          className="p-2 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(post)}
+                              title="Delete Article"
+                              className="p-2 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 transition-colors"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
+                        )}
                       </div>
                     </td>
                   </tr>

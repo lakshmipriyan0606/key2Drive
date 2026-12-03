@@ -15,6 +15,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import ButtonMotion from "@/components/ui/ButtonMotion";
+import { useAdminRole } from "../AdminLayoutClient";
 
 interface Enquiry {
   id: string;
@@ -36,6 +37,7 @@ interface Enquiry {
 }
 
 export default function AdminEnquiriesPage() {
+  const { isReadOnly } = useAdminRole();
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [total, setTotal] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
@@ -351,20 +353,22 @@ export default function AdminEnquiriesPage() {
               </div>
 
               {/* Status Toggle */}
-              <div className="flex items-center justify-between pt-2">
-                <span className="text-xs font-bold text-brand-navy">Resolution Status:</span>
-                <button
-                  type="button"
-                  onClick={() => handleToggleResolve(selectedEnquiry)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange ${
-                    selectedEnquiry.isResolved
-                      ? "bg-amber-100 text-amber-800 border border-amber-300"
-                      : "bg-emerald-600 text-white"
-                  }`}
-                >
-                  {selectedEnquiry.isResolved ? "Reopen Enquiry" : "Mark as Resolved"}
-                </button>
-              </div>
+              {!isReadOnly && (
+                <div className="flex items-center justify-between pt-2">
+                  <span className="text-xs font-bold text-brand-navy">Resolution Status:</span>
+                  <button
+                    type="button"
+                    onClick={() => handleToggleResolve(selectedEnquiry)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange ${
+                      selectedEnquiry.isResolved
+                        ? "bg-amber-100 text-amber-800 border border-amber-300"
+                        : "bg-emerald-600 text-white"
+                    }`}
+                  >
+                    {selectedEnquiry.isResolved ? "Reopen Enquiry" : "Mark as Resolved"}
+                  </button>
+                </div>
+              )}
             </div>
 
             <div className="pt-2 border-t border-brand-border">

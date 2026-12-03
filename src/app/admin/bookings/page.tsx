@@ -25,6 +25,7 @@ import {
 import ButtonMotion from "@/components/ui/ButtonMotion";
 import CustomSelect, { CustomSelectOption } from "@/components/ui/CustomSelect";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
+import { useAdminRole } from "../AdminLayoutClient";
 
 interface Booking {
   id: string;
@@ -73,6 +74,7 @@ const statusOptions: CustomSelectOption[] = [
 ];
 
 export default function AdminBookingsPage() {
+  const { isReadOnly } = useAdminRole();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [total, setTotal] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
@@ -462,44 +464,46 @@ export default function AdminBookingsPage() {
                   {getStatusBadge(selectedBooking.status)}
                 </div>
 
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-brand-border/60">
-                  {selectedBooking.status === "REQUESTED" && (
-                    <>
-                      <button
-                        onClick={() => handleUpdateStatus("CONFIRMED")}
-                        disabled={statusUpdating}
-                        className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
-                      >
-                        Confirm Booking
-                      </button>
-                      <button
-                        onClick={() => handleUpdateStatus("REJECTED")}
-                        disabled={statusUpdating}
-                        className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-700"
-                      >
-                        Reject
-                      </button>
-                    </>
-                  )}
-                  {selectedBooking.status === "CONFIRMED" && (
-                    <>
-                      <button
-                        onClick={() => handleUpdateStatus("COMPLETED")}
-                        disabled={statusUpdating}
-                        className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
-                      >
-                        Mark Completed
-                      </button>
-                      <button
-                        onClick={() => handleUpdateStatus("CANCELLED")}
-                        disabled={statusUpdating}
-                        className="px-3 py-1.5 rounded-lg bg-gray-600 text-white text-xs font-bold hover:bg-gray-700"
-                      >
-                        Cancel Booking
-                      </button>
-                    </>
-                  )}
-                </div>
+                {!isReadOnly && (
+                  <div className="flex flex-wrap gap-2 pt-2 border-t border-brand-border/60">
+                    {selectedBooking.status === "REQUESTED" && (
+                      <>
+                        <button
+                          onClick={() => handleUpdateStatus("CONFIRMED")}
+                          disabled={statusUpdating}
+                          className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold hover:bg-blue-700"
+                        >
+                          Confirm Booking
+                        </button>
+                        <button
+                          onClick={() => handleUpdateStatus("REJECTED")}
+                          disabled={statusUpdating}
+                          className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold hover:bg-rose-700"
+                        >
+                          Reject
+                        </button>
+                      </>
+                    )}
+                    {selectedBooking.status === "CONFIRMED" && (
+                      <>
+                        <button
+                          onClick={() => handleUpdateStatus("COMPLETED")}
+                          disabled={statusUpdating}
+                          className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700"
+                        >
+                          Mark Completed
+                        </button>
+                        <button
+                          onClick={() => handleUpdateStatus("CANCELLED")}
+                          disabled={statusUpdating}
+                          className="px-3 py-1.5 rounded-lg bg-gray-600 text-white text-xs font-bold hover:bg-gray-700"
+                        >
+                          Cancel Booking
+                        </button>
+                      </>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Customer & Trip Details */}
@@ -569,22 +573,24 @@ export default function AdminBookingsPage() {
                   )}
                 </div>
 
-                <form onSubmit={handleAddNote} className="flex gap-2 pt-2">
-                  <input
-                    type="text"
-                    placeholder="Add operational note..."
-                    value={newNoteContent}
-                    onChange={(e) => setNewNoteContent(e.target.value)}
-                    className="flex-1 px-3 py-2 rounded-xl border border-brand-border text-xs focus:outline-none focus:ring-1 focus:ring-brand-orange"
-                  />
-                  <button
-                    type="submit"
-                    disabled={isAddingNote || !newNoteContent.trim()}
-                    className="px-4 py-2 rounded-xl bg-brand-navy text-white text-xs font-bold disabled:opacity-40"
-                  >
-                    Add
-                  </button>
-                </form>
+                {!isReadOnly && (
+                  <form onSubmit={handleAddNote} className="flex gap-2 pt-2">
+                    <input
+                      type="text"
+                      placeholder="Add operational note..."
+                      value={newNoteContent}
+                      onChange={(e) => setNewNoteContent(e.target.value)}
+                      className="flex-1 px-3 py-2 rounded-xl border border-brand-border text-xs focus:outline-none focus:ring-1 focus:ring-brand-orange"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isAddingNote || !newNoteContent.trim()}
+                      className="px-4 py-2 rounded-xl bg-brand-navy text-white text-xs font-bold disabled:opacity-40"
+                    >
+                      Add
+                    </button>
+                  </form>
+                )}
               </div>
             </div>
 

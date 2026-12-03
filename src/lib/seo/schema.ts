@@ -1,17 +1,18 @@
 /**
  * Schema.org JSON-LD Structured Data Generators for Key2Drive
- * Target: Tamil Nadu, India
+ * Follows unified @graph + stable @id references across pages.
  * Path: src/lib/seo/schema.ts
  */
 
 const BASE_URL = "https://www.key2drivers.in";
-const BRAND_IMAGE = `${BASE_URL}/images/chauffeur-indian.jpg`;
+const BRAND_IMAGE = `${BASE_URL}/images/about-driver-indian.jpg`;
+const ORG_ID = `${BASE_URL}/#organization`;
+const WEBSITE_ID = `${BASE_URL}/#website`;
 
-export function getOrganizationSchema() {
-  return {
-    "@context": "https://schema.org",
+export function getOrganizationSchema(includeContext = true) {
+  const node: Record<string, any> = {
     "@type": "Organization",
-    "@id": `${BASE_URL}/#organization`,
+    "@id": ORG_ID,
     name: "Key2Drive Mobility Solutions",
     alternateName: "Key2Drive",
     url: BASE_URL,
@@ -32,28 +33,28 @@ export function getOrganizationSchema() {
       },
     ],
   };
+  return includeContext ? { "@context": "https://schema.org", ...node } : node;
 }
 
-export function getWebSiteSchema() {
-  return {
-    "@context": "https://schema.org",
+export function getWebSiteSchema(includeContext = true) {
+  const node: Record<string, any> = {
     "@type": "WebSite",
-    "@id": `${BASE_URL}/#website`,
+    "@id": WEBSITE_ID,
     url: BASE_URL,
     name: "Key2Drive",
     alternateName: "Key2Drive Acting Driver Services",
     description:
-      "Professional acting driver and call driver services across Tamil Nadu. Book experienced drivers for your personal car with Key2Drive.",
+      "Professional acting driver and call driver services across Chennai and Tamil Nadu. Book experienced drivers for your personal car with Key2Drive.",
     inLanguage: "en-IN",
     publisher: {
-      "@id": `${BASE_URL}/#organization`,
+      "@id": ORG_ID,
     },
   };
+  return includeContext ? { "@context": "https://schema.org", ...node } : node;
 }
 
-export function getLocalBusinessSchema() {
-  return {
-    "@context": "https://schema.org",
+export function getLocalBusinessSchema(includeContext = true) {
+  const node: Record<string, any> = {
     "@type": "ProfessionalService",
     "@id": `${BASE_URL}/#localbusiness`,
     name: "Key2Drive Acting Driver Services",
@@ -102,20 +103,20 @@ export function getLocalBusinessSchema() {
       },
     ],
     parentOrganization: {
-      "@id": `${BASE_URL}/#organization`,
+      "@id": ORG_ID,
     },
   };
+  return includeContext ? { "@context": "https://schema.org", ...node } : node;
 }
 
-export function getServiceSchema() {
-  return {
-    "@context": "https://schema.org",
+export function getServiceSchema(includeContext = true) {
+  const node: Record<string, any> = {
     "@type": "Service",
     "@id": `${BASE_URL}/#service`,
     name: "Acting Driver in Chennai for Your Own Car",
     serviceType: "Acting Driver and Call Driver Services for Personal Cars",
     provider: {
-      "@id": `${BASE_URL}/#organization`,
+      "@id": ORG_ID,
     },
     areaServed: [
       {
@@ -139,8 +140,6 @@ export function getServiceSchema() {
             "@type": "Service",
             name: "Hourly Acting Driver in Chennai",
             url: `${BASE_URL}/services/hourly-driver-chennai`,
-            description:
-              "Book a verified hourly acting driver in Chennai for shopping, hospital visits and city trips in your own car. 24/7 dispatch.",
           },
         },
         {
@@ -149,8 +148,6 @@ export function getServiceSchema() {
             "@type": "Service",
             name: "Full Day Driver in Chennai",
             url: `${BASE_URL}/services/full-day-driver-chennai`,
-            description:
-              "Hire a full-day driver in Chennai for your own car: 8 hours, 80 km, unlimited city stops. Verified drivers, 24/7 booking.",
           },
         },
         {
@@ -159,8 +156,6 @@ export function getServiceSchema() {
             "@type": "Service",
             name: "Chennai Airport Drop & Pickup Driver",
             url: `${BASE_URL}/services/airport-driver-chennai`,
-            description:
-              "Book a verified driver for your own car for Chennai Airport (MAA) drop and pickup with flight tracking.",
           },
         },
         {
@@ -169,8 +164,6 @@ export function getServiceSchema() {
             "@type": "Service",
             name: "Outstation Acting Driver Chennai",
             url: `${BASE_URL}/services/outstation-driver-chennai`,
-            description:
-              "Hire an experienced outstation driver in Chennai for your own car: weekend trips, temple tours, Pondicherry, Bangalore, and highway travel.",
           },
         },
         {
@@ -179,13 +172,12 @@ export function getServiceSchema() {
             "@type": "Service",
             name: "Monthly Basis Driver in Chennai",
             url: `${BASE_URL}/services/monthly-driver-chennai`,
-            description:
-              "Hire a verified monthly basis driver in Chennai for your car. Fixed hours, replacement driver when on leave.",
           },
         },
       ],
     },
   };
+  return includeContext ? { "@context": "https://schema.org", ...node } : node;
 }
 
 export interface DedicatedServiceSchemaParams {
@@ -196,15 +188,11 @@ export interface DedicatedServiceSchemaParams {
   price?: string;
 }
 
-export function getDedicatedServiceSchema({
-  name,
-  description,
-  url,
-  serviceType = "Acting Driver Service",
-  price,
-}: DedicatedServiceSchemaParams) {
+export function getDedicatedServiceSchema(
+  { name, description, url, serviceType = "Acting Driver Service", price }: DedicatedServiceSchemaParams,
+  includeContext = true
+) {
   const schema: Record<string, any> = {
-    "@context": "https://schema.org",
     "@type": "Service",
     "@id": `${url}#service`,
     name,
@@ -212,7 +200,7 @@ export function getDedicatedServiceSchema({
     url,
     description,
     provider: {
-      "@id": `${BASE_URL}/#organization`,
+      "@id": ORG_ID,
     },
     areaServed: [
       {
@@ -236,7 +224,7 @@ export function getDedicatedServiceSchema({
     };
   }
 
-  return schema;
+  return includeContext ? { "@context": "https://schema.org", ...schema } : schema;
 }
 
 export interface BreadcrumbItem {
@@ -244,16 +232,108 @@ export interface BreadcrumbItem {
   url: string;
 }
 
-export function getBreadcrumbSchema(items: BreadcrumbItem[]) {
-  return {
-    "@context": "https://schema.org",
+export function getBreadcrumbSchema(
+  items: BreadcrumbItem[],
+  pageUrl?: string,
+  includeContext = true
+) {
+  const normalizedUrl = pageUrl
+    ? pageUrl.startsWith("http")
+      ? pageUrl
+      : `${BASE_URL}${pageUrl}`
+    : undefined;
+
+  const node: Record<string, any> = {
     "@type": "BreadcrumbList",
+    ...(normalizedUrl ? { "@id": `${normalizedUrl}#breadcrumb` } : {}),
     itemListElement: items.map((item, index) => ({
       "@type": "ListItem",
       position: index + 1,
       name: item.name,
-      item: item.url.startsWith("http") ? item.url : `${BASE_URL}${item.url}`,
+      item: item.url.startsWith("http") ? item.url : `${BASE_URL}${item.url === "/" ? "" : item.url}`,
     })),
+  };
+
+  return includeContext ? { "@context": "https://schema.org", ...node } : node;
+}
+
+/**
+ * Unified single @graph builder for Homepage (full Organization + LocalBusiness + WebSite + Service).
+ */
+export function buildHomePageGraph() {
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      getWebSiteSchema(false),
+      getOrganizationSchema(false),
+      getLocalBusinessSchema(false),
+      getServiceSchema(false),
+    ],
   };
 }
 
+/**
+ * Unified single @graph builder for all subpages (referencing #website and #organization by @id).
+ */
+export function buildSubPageGraph(params: {
+  path: string;
+  name: string;
+  description: string;
+  pageType?: "WebPage" | "AboutPage" | "ContactPage" | "CollectionPage";
+  breadcrumbs: BreadcrumbItem[];
+  extraNodes?: Record<string, any>[];
+}) {
+  const canonical = `${BASE_URL}${params.path === "/" ? "" : params.path}`;
+  const breadcrumbNode = getBreadcrumbSchema(params.breadcrumbs, canonical, false);
+  const webPageNode: Record<string, any> = {
+    "@type": params.pageType || "WebPage",
+    "@id": `${canonical}#webpage`,
+    url: canonical,
+    name: params.name,
+    description: params.description,
+    inLanguage: "en-IN",
+    isPartOf: { "@id": WEBSITE_ID },
+    about: { "@id": ORG_ID },
+    breadcrumb: { "@id": `${canonical}#breadcrumb` },
+  };
+
+  return {
+    "@context": "https://schema.org",
+    "@graph": [webPageNode, breadcrumbNode, ...(params.extraNodes || [])],
+  };
+}
+
+/**
+ * Compliant BlogPosting node for article reader pages (/blog/[slug]).
+ */
+export function buildBlogPostingNode(params: {
+  slug: string;
+  headline: string;
+  description: string;
+  image: string;
+  datePublished: string;
+  dateModified: string;
+  authorName: string;
+}) {
+  const url = `${BASE_URL}/blog/${params.slug}`;
+  const imageUrl = params.image.startsWith("http") ? params.image : `${BASE_URL}${params.image}`;
+  return {
+    "@type": "BlogPosting",
+    "@id": `${url}#article`,
+    headline: params.headline,
+    description: params.description,
+    image: imageUrl,
+    datePublished: params.datePublished,
+    dateModified: params.dateModified,
+    author: {
+      "@type": "Person",
+      name: params.authorName,
+    },
+    publisher: {
+      "@id": ORG_ID,
+    },
+    mainEntityOfPage: {
+      "@id": `${url}#webpage`,
+    },
+  };
+}

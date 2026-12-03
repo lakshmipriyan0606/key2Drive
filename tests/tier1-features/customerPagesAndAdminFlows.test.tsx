@@ -2,8 +2,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
-import HomePage from '@/app/page';
-import TermsPage from '@/app/terms/page';
+import HomePageClient from '@/app/HomePageClient';
+import TermsPageClient from '@/app/terms/TermsPageClient';
 import AdminLoginPage from '@/app/admin/login/page';
 import AdminOverviewPage from '@/app/admin/page';
 
@@ -27,7 +27,7 @@ describe('Tier 1: Customer Website Pages & Admin Portal', () => {
 
   describe('Home Page', () => {
     it('renders hero headline, value proposition, and primary CTAs', () => {
-      render(<HomePage />);
+      render(<HomePageClient />);
 
       expect(
         screen.getByRole('heading', { level: 1, name: /Premium Chauffeur|Your Luxury Car|Acting Driver/i })
@@ -41,14 +41,14 @@ describe('Tier 1: Customer Website Pages & Admin Portal', () => {
     });
 
     it('renders trust guarantees: Govt ID & DL Verified, Zero Surge, Manual & Automatic', () => {
-      render(<HomePage />);
+      render(<HomePageClient />);
       expect(screen.getAllByText(/Govt ID & DL Verified|DL Verified/i).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/Zero Surge/i).length).toBeGreaterThan(0);
       expect(screen.getAllByText(/Manual & Automatic/i).length).toBeGreaterThan(0);
     });
 
     it('renders FAQ accordion and toggles open/close on click', () => {
-      render(<HomePage />);
+      render(<HomePageClient />);
       const firstFaqQuestion = screen.getByText(/How does the acting driver service work\?/i);
       expect(firstFaqQuestion).toBeDefined();
 
@@ -62,7 +62,7 @@ describe('Tier 1: Customer Website Pages & Admin Portal', () => {
 
   describe('Terms and Conditions Page', () => {
     it('renders structured legal sections with pending client review notice', () => {
-      render(<TermsPage />);
+      render(<TermsPageClient />);
 
       expect(screen.getByRole('heading', { level: 1, name: /Terms & Conditions/i })).toBeDefined();
       expect(screen.getAllByText(/Pending Client Review/i).length).toBeGreaterThan(0);

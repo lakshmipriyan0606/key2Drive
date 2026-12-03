@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAdminSession } from '@/lib/auth';
+import { getPermissionsForRole } from '@/lib/rbac';
 
 export async function GET(request: NextRequest) {
   try {
-    const sessionContext = await getAdminSession();
+    const sessionContext = await getAdminSession(request);
 
     if (!sessionContext) {
       const response = NextResponse.json(
@@ -24,7 +25,11 @@ export async function GET(request: NextRequest) {
       {
         success: true,
         authenticated: true,
-        user: sessionContext.user,
+        user: {
+          ...sessionContext.user,
+          permissions: getPermissionsForRole(sessionContext.user.role),
+        },
+        permissions: getPermissionsForRole(sessionContext.user.role),
         expiresAt: sessionContext.expiresAt,
       },
       { status: 200 }

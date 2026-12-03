@@ -22,7 +22,8 @@ import ScrollRevealSection, {
 } from "@/components/ui/ScrollRevealSection";
 import { CONTACT_DETAILS } from "@/lib/constants/navigation";
 import { getServiceBySlug, getPublishedServices } from "@/lib/services/serviceRepository";
-import { getBreadcrumbSchema, getDedicatedServiceSchema } from "@/lib/seo/schema";
+import { buildSubPageGraph, getDedicatedServiceSchema } from "@/lib/seo/schema";
+import { isNonProdPreviewEnv } from "@/lib/seo/seoRepository";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -90,6 +91,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       absolute: title,
     },
     description,
+    keywords: seo?.focusKeyword ? [seo.focusKeyword] : undefined,
     alternates: {
       canonical: canonicalUrl,
     },
@@ -116,8 +118,8 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
       images: [ogImageUrl],
     },
     robots: {
-      index: isPreview ? false : seo?.robotsIndex !== false,
-      follow: isPreview ? false : seo?.robotsFollow !== false,
+      index: isPreview || isNonProdPreviewEnv() ? false : seo?.robotsIndex !== false,
+      follow: isPreview || isNonProdPreviewEnv() ? false : seo?.robotsFollow !== false,
     },
   };
 }
@@ -198,25 +200,35 @@ export default async function DynamicServiceDetailPage({ params, searchParams }:
     ctaSettings.description ||
     "Our 24/7 Chennai dispatch team is ready to assign an experienced, background-verified driver for your personal car. Contact us now for prompt doorstep arrival.";
 
-  // Structured Data
+  // Structured Data (@graph)
   const pageCanonical = seo?.canonicalUrl || `https://www.key2drivers.in/services/${service.slug}`;
-  const breadcrumbSchema = getBreadcrumbSchema([
-    { name: "Home", url: "/" },
-    { name: "Services", url: "/services" },
-    { name: service.title, url: `/services/${service.slug}` },
-  ]);
-  const serviceSchema = getDedicatedServiceSchema({
-    name: service.title,
+  const serviceGraph = buildSubPageGraph({
+    path: `/services/${service.slug}`,
+    name: seo?.metaTitle || service.title,
     description: mainDesc,
-    url: pageCanonical,
-    serviceType: seo?.schemaType || "Acting Driver Service",
+    breadcrumbs: [
+      { name: "Home", url: "/" },
+      { name: "Services", url: "/services" },
+      { name: service.title, url: `/services/${service.slug}` },
+    ],
+    extraNodes: [
+      getDedicatedServiceSchema(
+        {
+          name: service.title,
+          description: mainDesc,
+          url: pageCanonical,
+          serviceType: seo?.schemaType || "Acting Driver Service",
+        },
+        false
+      ),
+    ],
   });
 
   const isDraft = service.status === "DRAFT";
 
   return (
     <div className="flex flex-col min-h-screen bg-brand-warm-bg text-brand-text">
-      <JsonLd data={[breadcrumbSchema, serviceSchema]} />
+      <JsonLd data={serviceGraph} />
 
       {/* DRAFT PREVIEW ALERT */}
       {isDraft && (

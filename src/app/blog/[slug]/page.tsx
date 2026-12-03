@@ -14,10 +14,13 @@ import {
   User,
 } from "lucide-react";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
+import JsonLd from "@/components/seo/JsonLd";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 import BlogContentRenderer from "@/components/blog/BlogContentRenderer";
 import { getPublishedBlogBySlug, getPublishedBlogs } from "@/lib/blogs/blogRepository";
 import { CONTACT_DETAILS } from "@/lib/constants/navigation";
+import { buildBlogPostingNode, buildSubPageGraph } from "@/lib/seo/schema";
+import { isNonProdPreviewEnv } from "@/lib/seo/seoRepository";
 
 export const dynamic = "force-dynamic";
 
@@ -31,16 +34,22 @@ export async function generateMetadata({
   if (!post) {
     return {
       title: "Article Not Found | Key2Drive Blog",
+      robots: { index: false, follow: false },
     };
   }
 
   return {
-    title: post.metaTitle || `${post.title} | Key2Drive`,
+    title: {
+      absolute: post.metaTitle || `${post.title} | Key2Drive`,
+    },
     description: post.metaDescription || post.excerpt,
     keywords: post.focusKeyword ? [post.focusKeyword, ...post.tags] : post.tags,
     alternates: {
       canonical: `https://www.key2drivers.in/blog/${post.slug}`,
     },
+    robots: isNonProdPreviewEnv()
+      ? { index: false, follow: false }
+      : { index: true, follow: true },
     openGraph: {
       title: post.metaTitle || post.title,
       description: post.metaDescription || post.excerpt,
@@ -69,8 +78,31 @@ export default async function BlogDetailPage({
     year: "numeric",
   });
 
+  const blogGraph = buildSubPageGraph({
+    path: `/blog/${post.slug}`,
+    name: post.metaTitle || post.title,
+    description: post.metaDescription || post.excerpt,
+    breadcrumbs: [
+      { name: "Home", url: "/" },
+      { name: "Blog", url: "/blog" },
+      { name: post.title, url: `/blog/${post.slug}` },
+    ],
+    extraNodes: [
+      buildBlogPostingNode({
+        slug: post.slug,
+        headline: post.title,
+        description: post.metaDescription || post.excerpt,
+        image: post.coverImage || "https://www.key2drivers.in/images/hero-driver.jpg",
+        datePublished: new Date(post.publishedAt).toISOString(),
+        dateModified: new Date(post.updatedAt || post.publishedAt).toISOString(),
+        authorName: post.authorName || "Key2Drive Editorial Team",
+      }),
+    ],
+  });
+
   return (
     <div className="bg-brand-warm-bg min-h-screen font-sans pb-20">
+      <JsonLd data={blogGraph} />
       <PageBreadcrumb
         items={[
           { label: "Home", href: "/" },

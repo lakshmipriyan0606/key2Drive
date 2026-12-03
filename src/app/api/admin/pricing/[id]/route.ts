@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { ZodError } from 'zod';
 import prisma from '@/lib/db';
-import { getAdminSession } from '@/lib/auth';
+import { requireSuperAdminSession } from '@/lib/rbac';
 import { TariffUpdateSchema, ServiceUpdateSchema } from '@/lib/validations/tariff';
 
 async function handleUpdate(
@@ -9,10 +9,8 @@ async function handleUpdate(
   props: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getAdminSession();
-    if (!session) {
-      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireSuperAdminSession(request);
+    if (auth.error) return auth.error;
 
     const { id } = await props.params;
     const json = await request.json();

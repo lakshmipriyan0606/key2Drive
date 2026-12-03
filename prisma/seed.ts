@@ -13,6 +13,7 @@
  */
 
 import { PrismaClient } from "@prisma/client";
+import { ensureAdminRoleSetup } from "../src/lib/rbac";
 
 const prisma = new PrismaClient();
 
@@ -340,6 +341,10 @@ export async function seedDatabase() {
   console.log(
     `👤 Admin User Seeded:\n   Email: ${adminUser.email}\n   Role:  ${adminUser.role}\n   ID:    ${adminUser.id}\n`
   );
+
+  // Ensure Two-Role RBAC Profiles (SUPER_ADMIN + Read-Only ADMIN)
+  await ensureAdminRoleSetup();
+  console.log("🔐 RBAC Roles Synchronized (superadmin@key2drive.com = SUPER_ADMIN, admin@key2drive.com = ADMIN)");
 
   // 2. Seed Services and Tariffs
   console.log("🚗 Seeding Chauffeur Services & Tariffs...");

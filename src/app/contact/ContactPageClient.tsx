@@ -22,8 +22,27 @@ import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import { CONTACT_DETAILS } from "@/lib/constants/navigation";
 import { fadeUpVariants } from "@/lib/motion/variants";
 import { trackAction } from "@/lib/analytics/tracker";
+import {
+  buildWhatsAppHref,
+  ContactPageContent,
+  DEFAULT_CONTACT_CONTENT,
+  DEFAULT_GLOBAL_CONTENT,
+  GlobalBrandContent,
+} from "@/lib/cms/pageContentDefaults";
 
-export default function ContactPageClient() {
+interface ContactPageClientProps {
+  content?: ContactPageContent;
+  globalContent?: GlobalBrandContent;
+}
+
+export default function ContactPageClient({
+  content = DEFAULT_CONTACT_CONTENT,
+  globalContent = DEFAULT_GLOBAL_CONTENT,
+}: ContactPageClientProps = {}) {
+  const whatsappUrl = buildWhatsAppHref(
+    globalContent.whatsappNumber,
+    globalContent.whatsappGreeting
+  );
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
@@ -130,8 +149,8 @@ export default function ContactPageClient() {
             {/* Background photo (city architecture) */}
             <div className="absolute inset-0 z-0">
               <img
-                src="https://images.unsplash.com/photo-1596176530529-78163a4f7af2?q=80&w=1000&auto=format&fit=crop"
-                alt="Key2Drive Acting Driver Booking Center in Tamil Nadu"
+                src={content.backgroundImage}
+                alt={content.backgroundImageAlt}
                 width={800}
                 height={600}
                 className="w-full h-full object-cover object-center opacity-30 mix-blend-luminosity scale-105"
@@ -143,10 +162,10 @@ export default function ContactPageClient() {
             <div className="relative z-10 space-y-8">
               <div className="space-y-2">
                 <h1 className="text-2xl sm:text-4xl font-black text-white tracking-tight text-balance">
-                  Contact Key2Drive | Acting Driver Booking Enquiries
+                  {content.heroTitle}
                 </h1>
                 <p className="text-white/80 text-sm">
-                  Contact Key2Drive for acting driver bookings and service enquiries across our available locations in Tamil Nadu.
+                  {content.heroSubtitle}
                 </p>
               </div>
 
@@ -159,12 +178,12 @@ export default function ContactPageClient() {
                   </div>
                   <div>
                     <a
-                      href={`tel:${CONTACT_DETAILS.phoneTel}`}
+                      href={`tel:${globalContent.phoneTel}`}
                       className="font-black text-white hover:text-brand-orange transition-colors text-base block tabular-nums focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-orange rounded"
                       title="Tap to Call Now"
                     >
                       <span>Call Now: </span>
-                      <span translate="no">{CONTACT_DETAILS.phoneDisplay}</span>
+                      <span translate="no">{globalContent.phoneDisplay}</span>
                     </a>
                     <p className="text-xs text-brand-orange/90 font-medium">Click to Call (24/7 Dispatch Desk)</p>
                   </div>
@@ -177,7 +196,7 @@ export default function ContactPageClient() {
                   </div>
                   <div>
                     <a
-                      href={CONTACT_DETAILS.whatsappUrl}
+                      href={whatsappUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="font-black text-[#25D366] hover:underline transition-colors text-base block focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-emerald-400 rounded"
@@ -196,10 +215,10 @@ export default function ContactPageClient() {
                   </div>
                   <div>
                     <a
-                      href={`mailto:${CONTACT_DETAILS.emailMailto}`}
+                      href={`mailto:${globalContent.emailDisplay}`}
                       className="font-bold text-white hover:text-brand-orange transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-orange rounded"
                     >
-                      {CONTACT_DETAILS.emailDisplay}
+                      {globalContent.emailDisplay}
                     </a>
                     <p className="text-xs text-white/60">Commercial & customer inquiries</p>
                   </div>
@@ -211,7 +230,7 @@ export default function ContactPageClient() {
                     <MapPin className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div>
-                    <p className="font-bold text-white leading-snug">{CONTACT_DETAILS.addressDisplay}</p>
+                    <p className="font-bold text-white leading-snug">{globalContent.addressDisplay}</p>
                     <p className="text-xs text-white/60">Operations & dispatch desk</p>
                   </div>
                 </div>
@@ -220,7 +239,7 @@ export default function ContactPageClient() {
 
             {/* Bottom notice */}
             <div className="relative z-10 pt-6 border-t border-white/10 mt-6 text-[11px] text-white/70">
-              Official Key2Drive helpline operating 24 hours daily. Professional verified drivers dispatched directly to your vehicle.
+              {content.bottomNotice}
             </div>
           </div>
 
@@ -228,7 +247,7 @@ export default function ContactPageClient() {
           <div className="lg:col-span-7 p-8 sm:p-12 flex flex-col justify-center">
             <div className="max-w-lg">
               <h2 className="text-xl sm:text-2xl font-black text-brand-navy tracking-tight mb-6">
-                Send us a Message
+                {content.formHeading}
               </h2>
 
               {submittedEnquiry ? (

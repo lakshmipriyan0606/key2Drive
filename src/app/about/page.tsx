@@ -1,58 +1,37 @@
 import type { Metadata } from "next";
 import AboutPageClient from "./AboutPageClient";
 import JsonLd from "@/components/seo/JsonLd";
-import { getLocalBusinessSchema, getBreadcrumbSchema, getOrganizationSchema } from "@/lib/seo/schema";
+import { getGlobalContent, getPageContent } from "@/lib/cms/pageContentRepository";
+import { buildSubPageGraph } from "@/lib/seo/schema";
+import { buildCorePageMetadata, getSeoPageByPath } from "@/lib/seo/seoRepository";
 
-export const metadata: Metadata = {
-  title: {
-    absolute: "About Us | Key2Drive Acting Driver Services in Chennai",
-  },
-  description:
-    "Learn about Key2Drive, Chennai's trusted acting driver service for personal cars. 100% background-verified drivers, zero surge pricing, and 24/7 doorstep dispatch across Chennai.",
-  alternates: {
-    canonical: "https://www.key2drivers.in/about",
-  },
-  openGraph: {
-    title: "About Us | Key2Drive Acting Driver Services in Chennai",
-    description:
-      "Learn about Key2Drive, Chennai's trusted acting driver service for personal cars. 100% background-verified drivers, zero surge pricing, and 24/7 doorstep dispatch.",
-    url: "https://www.key2drivers.in/about",
-    siteName: "Key2Drive",
-    locale: "en_IN",
-    type: "website",
-    images: [
-      {
-        url: "/images/chauffeur-indian.jpg",
-        width: 1376,
-        height: 768,
-        alt: "About Key2Drive Acting Driver Services in Chennai",
-      },
-    ],
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "About Us | Key2Drive Acting Driver Services in Chennai",
-    description:
-      "Learn about Key2Drive, Chennai's trusted acting driver service for personal cars. 100% background-verified drivers, zero surge pricing, and 24/7 doorstep dispatch.",
-    images: ["/images/chauffeur-indian.jpg"],
-  },
-};
+export const dynamic = "force-dynamic";
 
-export default function AboutPage() {
-  const breadcrumbSchema = getBreadcrumbSchema([
-    { name: "Home", url: "/" },
-    { name: "About Us", url: "/about" },
+export async function generateMetadata(): Promise<Metadata> {
+  return buildCorePageMetadata("/about");
+}
+
+export default async function AboutPage() {
+  const [seo, aboutContent, globalContent] = await Promise.all([
+    getSeoPageByPath("/about"),
+    getPageContent("about"),
+    getGlobalContent(),
   ]);
-
-  const localBusinessSchema = getLocalBusinessSchema();
-  const organizationSchema = getOrganizationSchema();
+  const graph = buildSubPageGraph({
+    path: "/about",
+    name: seo.metaTitle,
+    description: seo.metaDescription,
+    pageType: "AboutPage",
+    breadcrumbs: [
+      { name: "Home", url: "/" },
+      { name: "About Us", url: "/about" },
+    ],
+  });
 
   return (
     <>
-      <JsonLd data={breadcrumbSchema} />
-      <JsonLd data={localBusinessSchema} />
-      <JsonLd data={organizationSchema} />
-      <AboutPageClient />
+      <JsonLd data={graph} />
+      <AboutPageClient content={aboutContent} globalContent={globalContent} />
     </>
   );
 }
