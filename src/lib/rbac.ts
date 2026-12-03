@@ -7,10 +7,10 @@ export type AdminAccessRole = 'SUPER_ADMIN' | 'ADMIN' | 'STAFF';
 export interface AdminPermissions {
   role: AdminAccessRole;
   canViewAdmin: boolean;
+  canAccessCms: boolean;
   canEditCms: boolean;
   canEditOperations: boolean;
   isSuperAdmin: boolean;
-  isReadOnly: boolean;
 }
 
 export const SUPER_ADMIN_SEED = {
@@ -45,10 +45,10 @@ export function getPermissionsForRole(role?: string | null): AdminPermissions {
   return {
     role: normalized,
     canViewAdmin: true,
+    canAccessCms: superAdmin,
     canEditCms: superAdmin,
-    canEditOperations: superAdmin,
+    canEditOperations: true,
     isSuperAdmin: superAdmin,
-    isReadOnly: !superAdmin,
   };
 }
 
@@ -176,8 +176,7 @@ export async function requireSuperAdminSession(request?: Request): Promise<
       error: NextResponse.json(
         {
           success: false,
-          error:
-            'Read-Only Admin access: only Super Admin can create, modify, upload, or delete.',
+          error: 'Forbidden: Super Admin privileges required for Website CMS.',
           requiredRole: 'SUPER_ADMIN',
           currentRole: session.user.role,
         },

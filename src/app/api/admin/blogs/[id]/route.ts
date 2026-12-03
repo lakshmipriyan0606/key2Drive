@@ -11,10 +11,8 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const session = await getAdminSession(request);
-    if (!session) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireSuperAdminSession(request);
+    if (auth.error) return auth.error;
     const { id } = await params;
     const post = await getBlogById(id);
     if (!post) {

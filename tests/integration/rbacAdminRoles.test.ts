@@ -25,9 +25,9 @@ function extractSessionCookie(res: Response): string {
   return `${SESSION_COOKIE_NAME}=${match[1]}`;
 }
 
-describe('Two-Role Admin RBAC (SUPER_ADMIN vs Read-Only ADMIN)', () => {
+describe('Two-Role Admin RBAC (SUPER_ADMIN vs ADMIN Operations)', () => {
   let superAdminCookie = '';
-  let readOnlyAdminCookie = '';
+  let adminOpsCookie = '';
 
   beforeAll(async () => {
     await ensureAdminRoleSetup();
@@ -49,7 +49,7 @@ describe('Two-Role Admin RBAC (SUPER_ADMIN vs Read-Only ADMIN)', () => {
     const superJson = await superRes.json();
     expect(superJson.user.role).toBe('SUPER_ADMIN');
     expect(superJson.user.permissions.isSuperAdmin).toBe(true);
-    expect(superJson.user.permissions.isReadOnly).toBe(false);
+    expect(superJson.user.permissions.canAccessCms).toBe(true);
     superAdminCookie = extractSessionCookie(superRes);
 
     const adminRes = await loginPOST(
@@ -69,90 +69,102 @@ describe('Two-Role Admin RBAC (SUPER_ADMIN vs Read-Only ADMIN)', () => {
     const adminJson = await adminRes.json();
     expect(adminJson.user.role).toBe('ADMIN');
     expect(adminJson.user.permissions.isSuperAdmin).toBe(false);
-    expect(adminJson.user.permissions.isReadOnly).toBe(true);
-    readOnlyAdminCookie = extractSessionCookie(adminRes);
+    expect(adminJson.user.permissions.canAccessCms).toBe(false);
+    expect(adminJson.user.permissions.canEditOperations).toBe(true);
+    adminOpsCookie = extractSessionCookie(adminRes);
   });
 
-  it('allows Read-Only ADMIN to view (GET) all operations & CMS endpoints', async () => {
-    const readRoutes = [
-      adminCmsGET(new Request('http://localhost:3000/api/admin/cms', { headers: { Cookie: readOnlyAdminCookie } })),
-      adminSeoGET(new Request('http://localhost:3000/api/admin/seo', { headers: { Cookie: readOnlyAdminCookie } })),
-      adminServicesGET(new Request('http://localhost:3000/api/admin/services', { headers: { Cookie: readOnlyAdminCookie } })),
-      adminBlogsGET(new Request('http://localhost:3000/api/admin/blogs', { headers: { Cookie: readOnlyAdminCookie } })),
-      adminBookingsGET(new Request('http://localhost:3000/api/admin/bookings', { headers: { Cookie: readOnlyAdminCookie } })),
-      adminEnquiriesGET(new Request('http://localhost:3000/api/admin/enquiries', { headers: { Cookie: readOnlyAdminCookie } })),
-    ];
+  it('allows ADMIN full access to Operations routes (Bookings & Enquiries)', async () => {
+    const [bookingsRes, enquiriesRes, bookingStatusRes, bookingNoteRes, enquiryPatchRes] =
+      await Promise.all([
+        adminBookingsGET(
+          new Request('http://localhost:3000/api/admin/bookings', {
+            headers: { Cookie: adminOpsCookie },
+          })
+        ),
+        adminEnquiriesGET(
+          new Request('http://localhost:3000/api/admin/enquiries', {
+            headers: { Cookie: adminOpsCookie },
+          })
+        ),
+        bookingStatusPATCH(
+          new Request('http://localhost:3000/api/admin/bookings/nonexistent/status', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Cookie: adminOpsCookie },
+            body: JSON.stringify({ status: 'CONFIRMED' }),
+          }),
+          { params: Promise.resolve({ id: 'nonexistent' }) }
+        ),
+        bookingNotePOST(
+          new Request('http://localhost:3000/api/admin/bookings/nonexistent/notes', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Cookie: adminOpsCookie },
+            body: JSON.stringify({ content: 'Ops note' }),
+          }),
+          { params: Promise.resolve({ id: 'nonexistent' }) }
+        ),
+        enquiryPATCH(
+          new Request('http://localhost:3000/api/admin/enquiries/nonexistent', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json', Cookie: adminOpsCookie },
+            body: JSON.stringify({ isResolved: true }),
+          }),
+          { params: Promise.resolve({ id: 'nonexistent' }) }
+        ),
+      ]);
 
-    const responses = await Promise.all(readRoutes);
-    for (const r of responses) {
-      expect(r.status).toBe(200);
-    }
+    expect(bookingsRes.status).toBe(200);
+    expect(enquiriesRes.status).toBe(200);
+    // Passes RBAC & reaches entity lookup (404 rather than 401/403)
+    expect(bookingStatusRes.status).toBe(404);
+    expect(bookingNoteRes.status).toBe(404);
+    expect(enquiryPatchRes.status).toBe(404);
   });
 
-  it('blocks Read-Only ADMIN with 403 Forbidden across all CMS, Upload, Booking, and Enquiry write endpoints', async () => {
-    const blockedWrites = [
+  it('blocks ADMIN with 403 Forbidden across all Website CMS GET, Write, and Upload endpoints', async () => {
+    const blockedCmsCalls = [
+      adminCmsGET(new Request('http://localhost:3000/api/admin/cms', { headers: { Cookie: adminOpsCookie } })),
       adminCmsPUT(
         new Request('http://localhost:3000/api/admin/cms', {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json', Cookie: readOnlyAdminCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: adminOpsCookie },
           body: JSON.stringify({ pageKey: 'home', content: { heroTitleLine1: 'Blocked' } }),
         })
       ),
+      adminSeoGET(new Request('http://localhost:3000/api/admin/seo', { headers: { Cookie: adminOpsCookie } })),
       adminSeoPagePUT(
         new Request('http://localhost:3000/api/admin/seo/pages', {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json', Cookie: readOnlyAdminCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: adminOpsCookie },
           body: JSON.stringify({ path: '/', metaTitle: 'Blocked' }),
         })
       ),
+      adminServicesGET(new Request('http://localhost:3000/api/admin/services', { headers: { Cookie: adminOpsCookie } })),
       adminServicesPOST(
         new Request('http://localhost:3000/api/admin/services', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: readOnlyAdminCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: adminOpsCookie },
           body: JSON.stringify({ title: 'Blocked Service' }),
         })
       ),
+      adminBlogsGET(new Request('http://localhost:3000/api/admin/blogs', { headers: { Cookie: adminOpsCookie } })),
       adminBlogsPOST(
         new Request('http://localhost:3000/api/admin/blogs', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: readOnlyAdminCookie },
+          headers: { 'Content-Type': 'application/json', Cookie: adminOpsCookie },
           body: JSON.stringify({ title: 'Blocked Blog', content: 'Blocked body' }),
         })
       ),
       uploadPOST(
         new Request('http://localhost:3000/api/admin/upload', {
           method: 'POST',
-          headers: { Cookie: readOnlyAdminCookie },
+          headers: { Cookie: adminOpsCookie },
           body: new FormData(),
         })
       ),
-      bookingStatusPATCH(
-        new Request('http://localhost:3000/api/admin/bookings/nonexistent/status', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', Cookie: readOnlyAdminCookie },
-          body: JSON.stringify({ status: 'CONFIRMED' }),
-        }),
-        { params: Promise.resolve({ id: 'nonexistent' }) }
-      ),
-      bookingNotePOST(
-        new Request('http://localhost:3000/api/admin/bookings/nonexistent/notes', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Cookie: readOnlyAdminCookie },
-          body: JSON.stringify({ content: 'Blocked note' }),
-        }),
-        { params: Promise.resolve({ id: 'nonexistent' }) }
-      ),
-      enquiryPATCH(
-        new Request('http://localhost:3000/api/admin/enquiries/nonexistent', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', Cookie: readOnlyAdminCookie },
-          body: JSON.stringify({ isResolved: true }),
-        }),
-        { params: Promise.resolve({ id: 'nonexistent' }) }
-      ),
     ];
 
-    const responses = await Promise.all(blockedWrites);
+    const responses = await Promise.all(blockedCmsCalls);
     for (const res of responses) {
       expect(res.status).toBe(403);
       const data = await res.json();
@@ -160,7 +172,14 @@ describe('Two-Role Admin RBAC (SUPER_ADMIN vs Read-Only ADMIN)', () => {
     }
   });
 
-  it('allows SUPER_ADMIN to perform CMS updates cleanly', async () => {
+  it('allows SUPER_ADMIN to view and update Website CMS cleanly', async () => {
+    const getRes = await adminCmsGET(
+      new Request('http://localhost:3000/api/admin/cms', {
+        headers: { Cookie: superAdminCookie },
+      })
+    );
+    expect(getRes.status).toBe(200);
+
     const putRes = await adminCmsPUT(
       new Request('http://localhost:3000/api/admin/cms', {
         method: 'PUT',
@@ -175,7 +194,6 @@ describe('Two-Role Admin RBAC (SUPER_ADMIN vs Read-Only ADMIN)', () => {
     const json = await putRes.json();
     expect(json.content.featuredBadge).toBe('Spotlight Guide');
 
-    // Reset back cleanly
     const resetRes = await adminCmsPUT(
       new Request('http://localhost:3000/api/admin/cms', {
         method: 'PUT',

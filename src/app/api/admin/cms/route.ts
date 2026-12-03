@@ -35,10 +35,8 @@ function revalidateForPageKey(pageKey: SitePageKey) {
 
 export async function GET(request: Request) {
   try {
-    const session = await getAdminSession(request);
-    if (!session) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireSuperAdminSession(request);
+    if (auth.error) return auth.error;
 
     const { contents, updatedAtByKey } = await getAllPageContents();
     return NextResponse.json(

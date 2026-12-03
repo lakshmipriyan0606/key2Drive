@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { z } from 'zod';
 import prisma from '@/lib/db';
-import { requireSuperAdminSession } from '@/lib/rbac';
+import { getAdminSession } from '@/lib/auth';
 
 const AdminNoteSchema = z.object({
   content: z
@@ -16,9 +16,10 @@ export async function POST(
   props: { params: Promise<{ id: string }> }
 ) {
   try {
-    const auth = await requireSuperAdminSession(request);
-    if (auth.error) return auth.error;
-    const session = auth.session;
+    const session = await getAdminSession(request);
+    if (!session) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
 
     const { id } = await props.params;
     const json = await request.json();

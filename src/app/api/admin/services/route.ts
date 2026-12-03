@@ -44,10 +44,8 @@ function formatServiceForApi(svc: any) {
 
 export async function GET(request: Request) {
   try {
-    const session = await getAdminSession(request);
-    if (!session) {
-      return NextResponse.json({ success: false, error: "Unauthorized" }, { status: 401 });
-    }
+    const auth = await requireSuperAdminSession(request);
+    if (auth.error) return auth.error;
 
     let category: string | null = null;
     let status: string | null = null;
