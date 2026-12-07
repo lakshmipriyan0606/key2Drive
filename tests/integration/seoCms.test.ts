@@ -142,4 +142,27 @@ describe('SEO Focus & Sitemap CMS Integration Suite', () => {
       expect.arrayContaining(['/admin/', '/api/'])
     );
   });
+
+  it('excludes legacy duplicate service slugs from sitemap and preserves canonical Chennai URLs without duplicates', async () => {
+    const entries = await sitemap();
+    const urls = entries.map((e) => e.url);
+    expect(new Set(urls).size).toBe(urls.length);
+
+    expect(urls).not.toContain('https://www.key2drivers.in/services/hourly-driver');
+    expect(urls).not.toContain('https://www.key2drivers.in/services/full-day-driver');
+    expect(urls).not.toContain('https://www.key2drivers.in/services/airport-transfer');
+    expect(urls).not.toContain('https://www.key2drivers.in/services/outstation-driver');
+
+    expect(urls).toEqual(
+      expect.arrayContaining([
+        'https://www.key2drivers.in',
+        'https://www.key2drivers.in/services',
+        'https://www.key2drivers.in/services/hourly-driver-chennai',
+        'https://www.key2drivers.in/services/full-day-driver-chennai',
+        'https://www.key2drivers.in/services/airport-driver-chennai',
+        'https://www.key2drivers.in/services/outstation-driver-chennai',
+        'https://www.key2drivers.in/services/monthly-driver-chennai',
+      ])
+    );
+  });
 });

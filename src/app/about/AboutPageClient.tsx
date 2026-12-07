@@ -2,7 +2,9 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { ShieldCheck, Phone, ArrowRight, Check, Shield } from "lucide-react";
+import { isUnoptimizedImageSrc } from "@/lib/utils";
 import ButtonMotion from "@/components/ui/ButtonMotion";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
@@ -88,14 +90,16 @@ export default function AboutPageClient({
 
             {/* Right Photo */}
             <div className="lg:col-span-5 relative">
-              <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-white/15 bg-slate-900">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+              <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-white/15 bg-slate-900 h-80 sm:h-96">
+                <Image
                   src={content.heroImage}
                   alt={content.heroImageAlt}
-                  width={600}
-                  height={450}
-                  className="w-full h-80 sm:h-96 object-cover object-top"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  loading="eager"
+                  fetchPriority="high"
+                  unoptimized={isUnoptimizedImageSrc(content.heroImage)}
+                  className="object-cover object-top"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-brand-navy/90 via-transparent to-transparent" />
                 <div className="absolute bottom-5 left-5 right-5 flex items-center justify-between text-xs gap-2">

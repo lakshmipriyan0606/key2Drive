@@ -47,11 +47,7 @@ export default function Footer({
       {/* EXECUTIVE MIDNIGHT FOOTER */}
       <div className="bg-[#070D16] border-t border-white/10 py-14 sm:py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 16 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: "-40px" }}
-            transition={{ duration: 0.5, ease: [0.23, 1, 0.32, 1] }}
+          <div
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8"
           >
             {/* Column 1: Brand & Value Proposition (4 cols on lg) */}
@@ -119,10 +115,10 @@ export default function Footer({
 
             {/* Column 2: Driver Services (3 cols on lg) */}
             <div className="lg:col-span-3 space-y-4">
-              <h4 className="text-xs font-heading font-bold uppercase tracking-widest text-brand-orange flex items-center gap-2">
+              <p className="text-xs font-heading font-bold uppercase tracking-widest text-brand-orange flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-brand-orange" aria-hidden="true" />
                 <span>Driver Services</span>
-              </h4>
+              </p>
               <ul className="space-y-2.5 text-sm">
                 {FOOTER_SERVICE_LINKS.map((link) => (
                   <li key={link.label}>
@@ -140,10 +136,10 @@ export default function Footer({
 
             {/* Column 3: Quick Navigation (2 cols on lg) */}
             <div className="lg:col-span-2 space-y-4">
-              <h4 className="text-xs font-heading font-bold uppercase tracking-widest text-brand-orange flex items-center gap-2">
+              <p className="text-xs font-heading font-bold uppercase tracking-widest text-brand-orange flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-brand-orange" aria-hidden="true" />
                 <span>Company</span>
-              </h4>
+              </p>
               <ul className="space-y-2.5 text-sm">
                 {MAIN_NAV_ITEMS.map((item) => (
                   <li key={item.label}>
@@ -170,10 +166,10 @@ export default function Footer({
 
             {/* Column 4: Contact & Direct Inquiries (3 cols on lg) */}
             <div className="lg:col-span-3 space-y-4">
-              <h4 className="text-xs font-heading font-bold uppercase tracking-widest text-brand-orange flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-orange" />
+              <p className="text-xs font-heading font-bold uppercase tracking-widest text-brand-orange flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-brand-orange" aria-hidden="true" />
                 <span>Direct Inquiries</span>
-              </h4>
+              </p>
 
               <address className="not-italic space-y-3 text-sm">
                 <div className="flex items-start gap-2.5">
@@ -224,7 +220,7 @@ export default function Footer({
                 </div>
               </address>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
 

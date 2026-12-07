@@ -14,6 +14,16 @@ const PUBLIC_ADMIN_PATHS = [
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const host = (request.headers.get('host') || '').toLowerCase();
+
+  // 0. Enforce preferred canonical www domain when apex domain hits the app
+  if (host === 'key2drivers.in' || host.startsWith('key2drivers.in:')) {
+    const redirectUrl = new URL(request.url);
+    redirectUrl.protocol = 'https:';
+    redirectUrl.hostname = 'www.key2drivers.in';
+    redirectUrl.port = '';
+    return NextResponse.redirect(redirectUrl, 308);
+  }
 
   // 1. Check if the request targets an admin route
   const isAdminPage = pathname.startsWith('/admin');

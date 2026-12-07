@@ -1,7 +1,9 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { isUnoptimizedImageSrc } from "@/lib/utils";
 import {
   Clock,
   Car,
@@ -39,12 +41,13 @@ import {
   ServicesOverviewContent,
 } from "@/lib/cms/pageContentDefaults";
 
-interface ServiceItem {
+export interface ServiceItem {
   id: string;
   slug: string;
   title: string;
   tagline: string;
   description: string;
+  imageUrl?: string;
   features: string;
   featuresList?: string[];
   basePrice: number;
@@ -53,76 +56,66 @@ interface ServiceItem {
 }
 
 const SERVICE_IMAGES: Record<string, string> = {
-  "hourly-driver":
-    "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?q=80&w=800&auto=format&fit=crop",
-  "full-day-driver":
-    "https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?q=80&w=800&auto=format&fit=crop",
-  "airport-transfer":
-    "https://images.unsplash.com/photo-1530521954074-e64f6810b32d?q=80&w=800&auto=format&fit=crop",
-  "outstation-driver":
-    "https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?q=80&w=800&auto=format&fit=crop",
-  "corporate-services":
-    "https://images.unsplash.com/photo-1508974239320-0a029497e820?q=80&w=800&auto=format&fit=crop",
-  "corporate-chauffeur":
-    "https://images.unsplash.com/photo-1508974239320-0a029497e820?q=80&w=800&auto=format&fit=crop",
-  "personal-chauffeur":
-    "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?q=80&w=800&auto=format&fit=crop",
+  "hourly-driver": "/images/chauffeur-indian.jpg",
+  "hourly-driver-chennai": "/images/chauffeur-indian.jpg",
+  "full-day-driver": "/images/tariff-airport-indian.jpg",
+  "full-day-driver-chennai": "/images/tariff-airport-indian.jpg",
+  "airport-transfer": "/images/tariff-airport-indian.jpg",
+  "airport-driver-chennai": "/images/tariff-airport-indian.jpg",
+  "outstation-driver": "/images/tariff-outstation-indian.jpg",
+  "outstation-driver-chennai": "/images/tariff-outstation-indian.jpg",
+  "corporate-services": "/images/chauffeur-indian.jpg",
+  "corporate-chauffeur": "/images/chauffeur-indian.jpg",
+  "monthly-driver-chennai": "/images/chauffeur-indian.jpg",
+  "personal-chauffeur": "/images/about-driver-indian.jpg",
 };
 
-const DEDICATED_SERVICE_ROUTES: Record<string, string> = {
-  "hourly-driver": "/services/hourly-driver",
-  "full-day-driver": "/services/full-day-driver",
-  "airport-transfer": "/services/airport-transfer",
-  "outstation-driver": "/services/outstation-driver",
-  "corporate-chauffeur": "/services/corporate-chauffeur",
-  "personal-chauffeur": "/services/personal-chauffeur",
-  "monthly-driver-chennai": "/services/monthly-driver-chennai",
-};
-
-const DEFAULT_IMAGE = "https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?q=80&w=800&auto=format&fit=crop";
+const DEFAULT_IMAGE = "/images/chauffeur-indian.jpg";
 
 const CATEGORY_TABS = [
   { id: "all", label: "All Services" },
-  { id: "hourly", label: "Hourly & Daily", slugs: ["hourly-driver", "full-day-driver"] },
-  { id: "airport", label: "Airport Transfers", slugs: ["airport-transfer"] },
-  { id: "outstation", label: "Outstation Trips", slugs: ["outstation-driver"] },
-  { id: "corporate", label: "Corporate & Monthly", slugs: ["corporate-chauffeur", "personal-chauffeur", "corporate-services"] },
+  {
+    id: "hourly",
+    label: "Hourly & Daily",
+    slugs: ["hourly-driver-chennai", "full-day-driver-chennai", "hourly-driver", "full-day-driver"],
+  },
+  {
+    id: "airport",
+    label: "Airport Transfers",
+    slugs: ["airport-driver-chennai", "airport-transfer"],
+  },
+  {
+    id: "outstation",
+    label: "Outstation Trips",
+    slugs: ["outstation-driver-chennai", "outstation-driver"],
+  },
+  {
+    id: "corporate",
+    label: "Corporate & Monthly",
+    slugs: ["monthly-driver-chennai", "corporate-chauffeur", "personal-chauffeur", "corporate-services"],
+  },
 ];
 
 interface ServicesPageClientProps {
   content?: ServicesOverviewContent;
   globalContent?: GlobalBrandContent;
+  initialServices?: ServiceItem[];
 }
 
 export default function ServicesPageClient({
   content = DEFAULT_SERVICES_OVERVIEW_CONTENT,
   globalContent = DEFAULT_GLOBAL_CONTENT,
+  initialServices,
 }: ServicesPageClientProps = {}) {
   const whatsappUrl = buildWhatsAppHref(
     globalContent.whatsappNumber,
     globalContent.whatsappGreeting
   );
-  const [services, setServices] = useState<ServiceItem[]>(SEED_SERVICES as any);
-  const [loading, setLoading] = useState<boolean>(false);
+  const [services] = useState<ServiceItem[]>(
+    initialServices && initialServices.length > 0 ? initialServices : (SEED_SERVICES as any)
+  );
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
-
-  useEffect(() => {
-    async function fetchServices() {
-      try {
-        const res = await fetch("/api/services", { cache: "no-store" });
-        const json = await res.json();
-        if (json.success && Array.isArray(json.services) && json.services.length > 0) {
-          setServices(json.services);
-        }
-      } catch (err) {
-        console.error("Failed to load services from API", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchServices();
-  }, []);
 
   const parseFeatures = (featuresJsonOrStr: string): string[] => {
     try {
@@ -187,12 +180,15 @@ export default function ServicesPageClient({
             {/* Right car visual */}
             <div className="lg:col-span-5 relative hidden sm:block">
               <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-white/10 bg-brand-navy-deep aspect-[16/9] group">
-                <img
+                <Image
                   src={content.heroImage}
                   alt={content.heroImageAlt}
-                  width={600}
-                  height={340}
-                  className="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-700"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  loading="eager"
+                  fetchPriority="high"
+                  unoptimized={isUnoptimizedImageSrc(content.heroImage)}
+                  className="object-cover object-center transform group-hover:scale-105 transition-transform duration-700"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-brand-navy via-transparent to-transparent opacity-70 pointer-events-none" aria-hidden="true" />
                 <div className="absolute bottom-3 left-3 right-3 p-3 rounded-xl bg-brand-navy/85 backdrop-blur-md border border-white/10 flex items-center justify-between text-xs">
@@ -294,10 +290,13 @@ export default function ServicesPageClient({
                     className="flex flex-col md:flex-row items-stretch rounded-3xl bg-white border border-brand-border overflow-hidden shadow-xs hover:shadow-lg transition-shadow duration-300 hover:border-brand-orange/40 group"
                   >
                       <Link href={servicePageUrl} className="w-full md:w-64 h-44 md:h-auto relative overflow-hidden bg-brand-navy/10 shrink-0 block">
-                        <img
+                        <Image
                           src={carImage}
                           alt={`${service.title} - Car Driver Services Chennai`}
-                          className="w-full h-full object-cover object-center group-hover:scale-104 transition-transform duration-500"
+                          fill
+                          sizes="(max-width: 768px) 100vw, 256px"
+                          unoptimized={isUnoptimizedImageSrc(carImage)}
+                          className="object-cover object-center group-hover:scale-104 transition-transform duration-500"
                           loading="lazy"
                         />
                       </Link>

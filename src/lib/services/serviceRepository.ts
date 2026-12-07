@@ -112,11 +112,15 @@ export async function getServiceBySlug(
   if (!service && !options.allowDraft) {
     // Check if slug matches legacy alias
     const aliasMap: Record<string, string> = {
-      "hourly": "hourly-driver",
-      "full-day": "full-day-driver",
-      "airport": "airport-transfer",
-      "airport-driver": "airport-transfer",
-      "outstation": "outstation-driver",
+      "hourly": "hourly-driver-chennai",
+      "hourly-driver": "hourly-driver-chennai",
+      "full-day": "full-day-driver-chennai",
+      "full-day-driver": "full-day-driver-chennai",
+      "airport": "airport-driver-chennai",
+      "airport-driver": "airport-driver-chennai",
+      "airport-transfer": "airport-driver-chennai",
+      "outstation": "outstation-driver-chennai",
+      "outstation-driver": "outstation-driver-chennai",
       "corporate": "corporate-chauffeur",
       "personal": "personal-chauffeur",
       "monthly": "monthly-driver-chennai",

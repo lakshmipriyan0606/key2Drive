@@ -2,7 +2,9 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
+import { isUnoptimizedImageSrc } from "@/lib/utils";
 import { toast } from "sonner";
 import {
   Phone,
@@ -138,22 +140,20 @@ export default function ContactPageClient({
       <div className="py-8 sm:py-14 flex-1">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Main Split Contact Card matching Reference Design */}
-        <motion.div
-          initial="hidden"
-          animate="visible"
-          variants={fadeUpVariants}
+        <div
           className="bg-white rounded-3xl border border-brand-border overflow-hidden shadow-xl grid grid-cols-1 lg:grid-cols-12"
         >
           {/* Left Column: Landmark Background with Contact Channels */}
           <div className="lg:col-span-5 relative text-white p-8 sm:p-12 flex flex-col justify-between overflow-hidden bg-brand-navy min-h-[460px]">
             {/* Background photo (city architecture) */}
             <div className="absolute inset-0 z-0">
-              <img
+              <Image
                 src={content.backgroundImage}
                 alt={content.backgroundImageAlt}
-                width={800}
-                height={600}
-                className="w-full h-full object-cover object-center opacity-30 mix-blend-luminosity scale-105"
+                fill
+                sizes="(max-width: 1024px) 100vw, 42vw"
+                unoptimized={isUnoptimizedImageSrc(content.backgroundImage)}
+                className="object-cover object-center opacity-30 mix-blend-luminosity scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-brand-navy via-brand-navy/90 to-brand-navy/80" aria-hidden="true" />
             </div>
@@ -405,7 +405,7 @@ export default function ContactPageClient({
               )}
             </div>
           </div>
-        </motion.div>
+        </div>
         </div>
       </div>
     </div>

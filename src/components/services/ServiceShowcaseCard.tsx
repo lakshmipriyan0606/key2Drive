@@ -2,10 +2,12 @@
 
 import React from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { motion } from "framer-motion";
 import { ArrowRight, CheckCircle2, Phone } from "lucide-react";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import { CONTACT_DETAILS, getServiceWhatsAppUrl } from "@/lib/constants/navigation";
+import { isUnoptimizedImageSrc } from "@/lib/utils";
 
 export interface ShowcaseServiceItem {
   id: string;
@@ -77,12 +79,13 @@ export default function ServiceShowcaseCard({
           href={servicePageUrl}
           className="block relative h-44 w-full overflow-hidden bg-brand-navy/10"
         >
-          <img
+          <Image
             src={carImage}
             alt={`${service.title} - Car Driver Services Chennai`}
-            width={400}
-            height={176}
-            className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
+            fill
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            unoptimized={isUnoptimizedImageSrc(carImage)}
+            className="object-cover object-center group-hover:scale-105 transition-transform duration-500 ease-out"
             loading="lazy"
           />
         </Link>

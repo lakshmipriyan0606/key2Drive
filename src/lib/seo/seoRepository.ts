@@ -1,8 +1,30 @@
 import type { Metadata } from "next";
 import prisma from "@/lib/db";
+import {
+  LEGACY_SERVICE_REDIRECTS,
+  SITE_BASE_URL,
+  SITE_BRAND_NAME,
+} from "./constants";
 
-export const SITE_BASE_URL = "https://www.key2drivers.in";
-export const SITE_BRAND_NAME = "Key2Drive";
+export { LEGACY_SERVICE_REDIRECTS, SITE_BASE_URL, SITE_BRAND_NAME };
+
+export function parseKeywordsList(...sources: Array<string | null | undefined>): string[] | undefined {
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const src of sources) {
+    if (!src) continue;
+    for (const part of src.split(",")) {
+      const cleaned = part.trim();
+      if (!cleaned) continue;
+      const key = cleaned.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        result.push(cleaned);
+      }
+    }
+  }
+  return result.length > 0 ? result : undefined;
+}
 
 export interface SeoPageRecord {
   path: string;
@@ -344,12 +366,14 @@ export async function buildCorePageMetadata(routePath: string): Promise<Metadata
   const ogDesc = seo.ogDescription || seo.metaDescription;
   const ogImg = seo.ogImageUrl || "/images/about-driver-indian.jpg";
 
+  const parsedKeywords = parseKeywordsList(seo.focusKeyword);
+
   return {
     title: {
       absolute: titleText,
     },
     description: seo.metaDescription,
-    keywords: seo.focusKeyword ? [seo.focusKeyword] : undefined,
+    keywords: parsedKeywords,
     alternates: {
       canonical: seo.canonicalUrl,
     },

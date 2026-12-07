@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { requireSuperAdminSession } from "@/lib/rbac";
 import {
@@ -114,6 +115,14 @@ export async function PUT(
 
     const updated = await updateService(id, json, author);
 
+    try {
+      revalidatePath("/services");
+      revalidatePath(`/services/${updated.slug}`);
+      revalidatePath("/sitemap.xml");
+    } catch {
+      // Non-blocking outside Next request context
+    }
+
     return NextResponse.json(
       {
         success: true,
@@ -154,6 +163,13 @@ export async function DELETE(
         { success: false, error: `Service with ID or slug '${id}' not found.` },
         { status: 404 }
       );
+    }
+
+    try {
+      revalidatePath("/services");
+      revalidatePath("/sitemap.xml");
+    } catch {
+      // Non-blocking outside Next request context
     }
 
     return NextResponse.json(

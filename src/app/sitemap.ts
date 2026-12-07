@@ -1,7 +1,11 @@
 import type { MetadataRoute } from "next";
 import { getPublishedServices } from "@/lib/services/serviceRepository";
 import { getPublishedBlogs } from "@/lib/blogs/blogRepository";
-import { getAllSeoPages, SITE_BASE_URL } from "@/lib/seo/seoRepository";
+import {
+  getAllSeoPages,
+  LEGACY_SERVICE_REDIRECTS,
+  SITE_BASE_URL,
+} from "@/lib/seo/seoRepository";
 
 export const dynamic = "force-dynamic";
 
@@ -15,28 +19,35 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       getPublishedBlogs(),
     ]);
 
-    const coreRoutes: MetadataRoute.Sitemap = coreSeoPages
-      .filter((p) => p.robotsIndex && p.inSitemap)
-      .map((p) => ({
-        url: p.canonicalUrl || `${SITE_BASE_URL}${p.path === "/" ? "" : p.path}`,
-        lastModified: p.updatedAt ? new Date(p.updatedAt) : fallbackDate,
-      }));
+    const seenUrls = new Set<string>();
+    const entries: MetadataRoute.Sitemap = [];
 
-    const serviceRoutes: MetadataRoute.Sitemap = services
-      .filter((s) => s.status === "PUBLISHED" && s.seo?.robotsIndex !== false)
-      .map((s) => ({
-        url: `${SITE_BASE_URL}/services/${s.slug}`,
-        lastModified: s.updatedAt || fallbackDate,
-      }));
+    const pushUnique = (url: string, lastModified: Date) => {
+      if (seenUrls.has(url)) return;
+      seenUrls.add(url);
+      entries.push({ url, lastModified });
+    };
 
-    const blogRoutes: MetadataRoute.Sitemap = blogs
-      .filter((b) => b.status === "PUBLISHED")
-      .map((b) => ({
-        url: `${SITE_BASE_URL}/blog/${b.slug}`,
-        lastModified: b.updatedAt ? new Date(b.updatedAt) : fallbackDate,
-      }));
+    for (const p of coreSeoPages) {
+      if (!p.robotsIndex || !p.inSitemap) continue;
+      const url = p.canonicalUrl || `${SITE_BASE_URL}${p.path === "/" ? "" : p.path}`;
+      pushUnique(url, p.updatedAt ? new Date(p.updatedAt) : fallbackDate);
+    }
 
-    return [...coreRoutes, ...serviceRoutes, ...blogRoutes];
+    for (const s of services) {
+      if (s.status !== "PUBLISHED" || s.seo?.robotsIndex === false) continue;
+      if (Object.prototype.hasOwnProperty.call(LEGACY_SERVICE_REDIRECTS, s.slug)) continue;
+      const url = s.seo?.canonicalUrl || `${SITE_BASE_URL}/services/${s.slug}`;
+      pushUnique(url, s.updatedAt ? new Date(s.updatedAt) : fallbackDate);
+    }
+
+    for (const b of blogs) {
+      if (b.status !== "PUBLISHED") continue;
+      const url = `${SITE_BASE_URL}/blog/${b.slug}`;
+      pushUnique(url, b.updatedAt ? new Date(b.updatedAt) : fallbackDate);
+    }
+
+    return entries;
   } catch (err) {
     console.warn("Dynamic sitemap generation error:", err);
     return [{ url: SITE_BASE_URL, lastModified: fallbackDate }];

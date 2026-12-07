@@ -2,6 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
+import { isUnoptimizedImageSrc } from "@/lib/utils";
 import {
   Search,
   Clock,
@@ -158,11 +160,15 @@ export default function BlogListClient({
           <Link href={`/blog/${featuredPost.slug}`} className="block group">
             <article className="bg-white rounded-3xl border border-brand-border shadow-md hover:shadow-xl transition-all overflow-hidden grid grid-cols-1 lg:grid-cols-12">
               <div className="lg:col-span-6 relative h-64 sm:h-80 lg:h-auto min-h-[280px] bg-slate-900 overflow-hidden">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <Image
                   src={featuredPost.coverImage}
                   alt={featuredPost.coverImageAlt || featuredPost.title}
-                  className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 50vw"
+                  loading="eager"
+                  fetchPriority="high"
+                  unoptimized={isUnoptimizedImageSrc(featuredPost.coverImage)}
+                  className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                 />
                 <div className="absolute top-4 left-4 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-brand-navy/90 backdrop-blur-sm text-white text-[11px] font-bold shadow">
                   <Sparkles className="w-3 h-3 text-brand-orange" />
@@ -223,11 +229,13 @@ export default function BlogListClient({
               <Link key={post.id} href={`/blog/${post.slug}`} className="block group">
                 <article className="bg-white rounded-3xl border border-brand-border shadow-xs hover:shadow-lg hover:border-brand-orange/50 transition-all overflow-hidden flex flex-col h-full">
                   <div className="relative aspect-[16/10] bg-slate-900 overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
+                    <Image
                       src={post.coverImage}
                       alt={post.coverImageAlt || post.title}
-                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                      fill
+                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+                      unoptimized={isUnoptimizedImageSrc(post.coverImage)}
+                      className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                       loading="lazy"
                     />
                     <span className="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-white/95 backdrop-blur-xs text-brand-navy text-[11px] font-bold shadow-2xs">
@@ -246,9 +254,15 @@ export default function BlogListClient({
                         <span>{formatArticleDate(post.publishedAt)}</span>
                       </div>
 
-                      <h3 className="text-lg font-extrabold text-brand-navy font-manrope group-hover:text-brand-orange transition-colors leading-snug line-clamp-2">
-                        {post.title}
-                      </h3>
+                      {featuredPost ? (
+                        <h3 className="text-lg font-extrabold text-brand-navy font-manrope group-hover:text-brand-orange transition-colors leading-snug line-clamp-2">
+                          {post.title}
+                        </h3>
+                      ) : (
+                        <h2 className="text-lg font-extrabold text-brand-navy font-manrope group-hover:text-brand-orange transition-colors leading-snug line-clamp-2">
+                          {post.title}
+                        </h2>
+                      )}
 
                       <p className="text-xs sm:text-sm text-secondary-text leading-relaxed line-clamp-3">
                         {post.excerpt}

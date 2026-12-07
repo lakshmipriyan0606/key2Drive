@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import BookPageClient from "./BookPageClient";
 import JsonLd from "@/components/seo/JsonLd";
-import { buildSubPageGraph, getServiceSchema } from "@/lib/seo/schema";
+import { buildSubPageGraph } from "@/lib/seo/schema";
 import { buildCorePageMetadata, getSeoPageByPath } from "@/lib/seo/seoRepository";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +21,6 @@ export default async function BookingPage() {
       { name: "Home", url: "/" },
       { name: "Book a Driver", url: "/book" },
     ],
-    extraNodes: [getServiceSchema(false)],
   });
 
   return (

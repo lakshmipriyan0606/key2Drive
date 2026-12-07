@@ -2,7 +2,9 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { isUnoptimizedImageSrc } from "@/lib/utils";
 import {
   AlertTriangle,
   Clock,
@@ -233,12 +235,14 @@ export default function TariffsPageClient() {
             {/* Right Showcase Visual */}
             <div className="lg:col-span-5 relative hidden sm:block">
               <div className="relative rounded-3xl overflow-hidden shadow-2xl border border-white/15 bg-brand-navy-deep/60 aspect-[16/10] group">
-                <img
+                <Image
                   src="/images/tariff-airport-indian.jpg"
                   alt="Key2Drive Acting Driver Charges & Tariffs in Tamil Nadu"
-                  width={600}
-                  height={375}
-                  className="w-full h-full object-cover object-center transform group-hover:scale-105 transition-transform duration-700"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 42vw"
+                  loading="eager"
+                  fetchPriority="high"
+                  className="object-cover object-center transform group-hover:scale-105 transition-transform duration-700"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-brand-navy via-brand-navy/30 to-transparent pointer-events-none" aria-hidden="true" />
 
@@ -322,12 +326,13 @@ export default function TariffsPageClient() {
                   >
                     {/* Authentic Photography */}
                     <div className="h-64 sm:h-72 w-full relative bg-brand-navy overflow-hidden group">
-                      <img
+                      <Image
                         src={currentTab.image}
                         alt={`${currentTab.title} Tariff - Key2Drive Acting Driver Rates`}
-                        width={600}
-                        height={288}
-                        className="w-full h-full object-cover object-center group-hover:scale-104 transition-transform duration-500"
+                        fill
+                        sizes="(max-width: 1024px) 100vw, 58vw"
+                        unoptimized={isUnoptimizedImageSrc(currentTab.image)}
+                        className="object-cover object-center group-hover:scale-104 transition-transform duration-500"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" aria-hidden="true" />
 
@@ -341,9 +346,9 @@ export default function TariffsPageClient() {
                         <span className="text-[11px] font-semibold text-brand-orange uppercase tracking-wider block">
                           Verified Driver Service
                         </span>
-                        <h3 className="text-xl font-bold font-manrope text-white">
+                        <p className="text-xl font-bold font-manrope text-white">
                           {currentTab.title}
-                        </h3>
+                        </p>
                       </div>
                     </div>
 

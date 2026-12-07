@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion } from "framer-motion";
 import {
   ShieldCheck,
   Clock,
@@ -12,6 +12,7 @@ import {
   MapPin,
   Phone,
   BadgeIndianRupee,
+  BookOpen,
 } from "lucide-react";
 import ButtonMotion from "@/components/ui/ButtonMotion";
 import HeroVideoPlayer from "@/components/ui/HeroVideoPlayer";
@@ -22,7 +23,6 @@ import ScrollRevealSection, {
   MotionItem,
   MotionHeading,
 } from "@/components/ui/ScrollRevealSection";
-import { accordionContentVariants } from "@/lib/motion/variants";
 import {
   buildWhatsAppHref,
   DEFAULT_GLOBAL_CONTENT,
@@ -30,6 +30,65 @@ import {
   GlobalBrandContent,
   HomePageContent,
 } from "@/lib/cms/pageContentDefaults";
+
+export interface HomeServiceSummary {
+  id: string;
+  slug: string;
+  title: string;
+  shortDescription: string;
+  category?: string;
+}
+
+const DEFAULT_HOME_SERVICES: HomeServiceSummary[] = [
+  {
+    id: "hourly-driver-chennai",
+    slug: "hourly-driver-chennai",
+    title: "Hourly Acting Driver in Chennai",
+    shortDescription:
+      "Flexible hourly acting drivers for shopping, hospital visits, and city errands in your own car.",
+    category: "Hourly & Daily",
+  },
+  {
+    id: "full-day-driver-chennai",
+    slug: "full-day-driver-chennai",
+    title: "Full Day Driver in Chennai",
+    shortDescription:
+      "Dedicated 8-hour / 80 km driver on standby for office commutes, weddings, and multiple city stops.",
+    category: "Hourly & Daily",
+  },
+  {
+    id: "airport-driver-chennai",
+    slug: "airport-driver-chennai",
+    title: "Chennai Airport Drop & Pickup Driver",
+    shortDescription:
+      "24/7 flight-tracked MAA airport terminal drops and pickups with safe vehicle return to your home.",
+    category: "Airport Transfers",
+  },
+  {
+    id: "outstation-driver-chennai",
+    slug: "outstation-driver-chennai",
+    title: "Outstation Acting Driver in Chennai",
+    shortDescription:
+      "Experienced highway drivers for Pondicherry, Tirupati, Bengaluru, and Tamil Nadu family road trips.",
+    category: "Outstation Trips",
+  },
+  {
+    id: "monthly-driver-chennai",
+    slug: "monthly-driver-chennai",
+    title: "Monthly Basis Driver in Chennai",
+    shortDescription:
+      "Verified full-time monthly retainer drivers with fixed duty hours and guaranteed leave replacement.",
+    category: "Monthly Retainer",
+  },
+  {
+    id: "corporate-chauffeur",
+    slug: "corporate-chauffeur",
+    title: "Corporate Driver Service in Chennai",
+    shortDescription:
+      "Dedicated executive and corporate fleet drivers with unified monthly billing and strict discretion.",
+    category: "Corporate Fleet",
+  },
+];
 
 const TRUST_ICONS = {
   shield: ShieldCheck,
@@ -41,11 +100,13 @@ const TRUST_ICONS = {
 interface HomePageClientProps {
   content?: HomePageContent;
   globalContent?: GlobalBrandContent;
+  services?: HomeServiceSummary[];
 }
 
 export default function HomePageClient({
   content = DEFAULT_HOME_CONTENT,
   globalContent = DEFAULT_GLOBAL_CONTENT,
+  services = DEFAULT_HOME_SERVICES,
 }: HomePageClientProps) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
@@ -79,32 +140,17 @@ export default function HomePageClient({
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Left Column: Primary H1 & Chennai Value Proposition */}
             <div className="lg:col-span-6 space-y-5 sm:space-y-6 text-left">
-              <motion.h1
-                initial={{ opacity: 0, y: 24 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-                className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.12] text-balance"
-              >
+              <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight text-white leading-[1.12] text-balance">
                 {content.heroTitleLine1} <br />
                 <span className="text-brand-orange">{content.heroTitleHighlight}</span>
-              </motion.h1>
+              </h1>
 
-              <motion.p
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.12, ease: [0.23, 1, 0.32, 1] }}
-                className="text-sm sm:text-base lg:text-lg text-white/80 max-w-xl leading-relaxed"
-              >
+              <p className="text-sm sm:text-base lg:text-lg text-white/80 max-w-xl leading-relaxed">
                 {content.heroSubtitle}
-              </motion.p>
+              </p>
 
               {/* Conversion Actions */}
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.45, delay: 0.22, ease: [0.23, 1, 0.32, 1] }}
-                className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-1 sm:pt-2"
-              >
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 pt-1 sm:pt-2">
                 <Link href={content.primaryCtaHref || "/book"} className="w-full sm:w-auto">
                   <ButtonMotion
                     variant="accent"
@@ -125,16 +171,11 @@ export default function HomePageClient({
                     {content.secondaryCtaLabel}
                   </ButtonMotion>
                 </Link>
-              </motion.div>
+              </div>
             </div>
 
             {/* Right Column: Hero Visual */}
-            <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.65, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-              className="lg:col-span-6 relative"
-            >
+            <div className="lg:col-span-6 relative">
               <HeroVideoPlayer
                 posterUrl={content.heroPosterImage}
                 posterAlt={content.heroImageAlt}
@@ -143,7 +184,7 @@ export default function HomePageClient({
                 badgeVerified={content.heroBadgeVerified}
                 badgeLocation={content.heroBadgeLocation}
               />
-            </motion.div>
+            </div>
           </div>
         </div>
       </section>
@@ -193,6 +234,71 @@ export default function HomePageClient({
         subtitle={content.journeySubtitle}
         steps={content.journeySteps}
       />
+
+      {/* 3B. CHENNAI ACTING DRIVER SERVICES DIRECTORY (Internal Links for Users & Search Crawlers) */}
+      {services.length > 0 && (
+        <section className="py-12 sm:py-16 bg-brand-warm-bg border-t border-brand-border">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+              <div className="space-y-2 text-left max-w-2xl">
+                <span className="text-xs font-bold uppercase tracking-wider text-brand-orange">
+                  Call Driver &amp; Acting Driver Plans
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-extrabold text-brand-navy tracking-tight text-balance">
+                  Acting Driver Services in Chennai
+                </h2>
+                <p className="text-secondary-text text-sm sm:text-base">
+                  Choose a verified car driver package tailored for city traffic, Chennai Airport (MAA) transfers, weekend outstation trips, or monthly retainers.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <Link
+                  href="/services"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-brand-navy text-white text-xs font-bold hover:bg-brand-navy-deep transition-colors"
+                >
+                  <span>Compare All Driver Services</span>
+                  <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                </Link>
+                <Link
+                  href="/blog"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-brand-border text-brand-navy text-xs font-bold hover:border-brand-orange/60 transition-colors"
+                >
+                  <BookOpen className="w-3.5 h-3.5 text-brand-orange" aria-hidden="true" />
+                  <span>Chennai Driving Guides</span>
+                </Link>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 text-left">
+              {services.map((svc) => (
+                <Link
+                  key={svc.id}
+                  href={`/services/${svc.slug}`}
+                  className="group p-5 rounded-2xl bg-white border border-brand-border hover:border-brand-orange/50 hover:shadow-md transition-all flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-2">
+                    {svc.category && (
+                      <span className="inline-block text-[11px] font-bold uppercase tracking-wider text-brand-orange">
+                        {svc.category}
+                      </span>
+                    )}
+                    <h3 className="text-base sm:text-lg font-extrabold text-brand-navy group-hover:text-brand-orange transition-colors">
+                      {svc.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-secondary-text leading-relaxed line-clamp-3">
+                      {svc.shortDescription}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-navy group-hover:text-brand-orange">
+                    <span>Explore {svc.title}</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 4. CHENNAI SERVICE AREAS */}
       <ScrollRevealSection direction="up" delayMs={80}>
@@ -281,35 +387,28 @@ export default function HomePageClient({
                       <span className="font-bold text-brand-navy text-sm sm:text-base pr-4">
                         {faq.question}
                       </span>
-                      <motion.span
-                        animate={{ rotate: isOpen ? 180 : 0 }}
-                        transition={{ duration: 0.2, ease: "easeOut" }}
-                        className="shrink-0 text-secondary-text"
+                      <span
+                        className={`shrink-0 text-secondary-text transition-transform duration-200 ${
+                          isOpen ? "rotate-180" : ""
+                        }`}
                         aria-hidden="true"
                       >
                         <ChevronDown
                           className={`w-5 h-5 ${isOpen ? "text-brand-orange" : ""}`}
                         />
-                      </motion.span>
+                      </span>
                     </button>
-                    <AnimatePresence initial={false}>
-                      {isOpen && (
-                        <motion.div
-                          id={`faq-answer-${index}`}
-                          role="region"
-                          aria-labelledby={`faq-btn-${index}`}
-                          initial="collapsed"
-                          animate="open"
-                          exit="collapsed"
-                          variants={accordionContentVariants}
-                          className="overflow-hidden border-t border-brand-border/60"
-                        >
-                          <div className="p-5 pt-3 bg-white text-xs sm:text-sm text-secondary-text leading-relaxed">
-                            {faq.answer}
-                          </div>
-                        </motion.div>
-                      )}
-                    </AnimatePresence>
+                    <div
+                      id={`faq-answer-${index}`}
+                      role="region"
+                      aria-labelledby={`faq-btn-${index}`}
+                      hidden={!isOpen}
+                      className={isOpen ? "border-t border-brand-border/60" : "hidden"}
+                    >
+                      <div className="p-5 pt-3 bg-white text-xs sm:text-sm text-secondary-text leading-relaxed">
+                        {faq.answer}
+                      </div>
+                    </div>
                   </div>
                 );
               })}

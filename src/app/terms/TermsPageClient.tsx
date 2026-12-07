@@ -97,31 +97,24 @@ export default function TermsPageClient({
                   />
                 </button>
 
-                <AnimatePresence initial={false}>
-                  {isExpanded && (
-                    <motion.div
-                      id={`terms-panel-${section.id}`}
-                      role="region"
-                      aria-labelledby={`terms-btn-${section.id}`}
-                      initial="collapsed"
-                      animate="expanded"
-                      exit="collapsed"
-                      variants={accordionContentVariants}
-                      className="overflow-hidden"
-                    >
-                      <div className="px-6 pb-5 pt-2 border-t border-brand-border/60 bg-brand-warm-bg/30 space-y-2">
-                        {section.content.map((paragraph, idx) => (
-                          <p
-                            key={idx}
-                            className="text-xs sm:text-sm text-secondary-text leading-relaxed"
-                          >
-                            {paragraph}
-                          </p>
-                        ))}
-                      </div>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                <div
+                  id={`terms-panel-${section.id}`}
+                  role="region"
+                  aria-labelledby={`terms-btn-${section.id}`}
+                  hidden={!isExpanded}
+                  className={isExpanded ? "block" : "hidden"}
+                >
+                  <div className="px-6 pb-5 pt-2 border-t border-brand-border/60 bg-brand-warm-bg/30 space-y-2">
+                    {section.content.map((paragraph, idx) => (
+                      <p
+                        key={idx}
+                        className="text-xs sm:text-sm text-secondary-text leading-relaxed"
+                      >
+                        {paragraph}
+                      </p>
+                    ))}
+                  </div>
+                </div>
               </div>
             );
           })}

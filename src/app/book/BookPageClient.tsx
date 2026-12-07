@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
@@ -26,6 +27,7 @@ import CustomSelect, { CustomSelectOption } from "@/components/ui/CustomSelect";
 import { SEED_SERVICES, SEED_TARIFFS } from "@/lib/data/seedData";
 import { getWhatsAppUrl } from "@/lib/constants/navigation";
 import { trackAction } from "@/lib/analytics/tracker";
+import { LEGACY_SERVICE_REDIRECTS } from "@/lib/seo/constants";
 
 interface ServiceItem {
   id: string;
@@ -148,16 +150,21 @@ function BookingContent() {
         const tJson = await tariffsRes.json();
 
         if (sJson.success && Array.isArray(sJson.services)) {
-          setServices(sJson.services);
+          const canonicalServices = sJson.services.filter(
+            (s: ServiceItem) => !Object.prototype.hasOwnProperty.call(LEGACY_SERVICE_REDIRECTS, s.slug)
+          );
+          const displayServices = canonicalServices.length > 0 ? canonicalServices : sJson.services;
+          setServices(displayServices);
           if (paramService) {
-            const found = sJson.services.find(
-              (s: ServiceItem) => s.slug === paramService || s.id === paramService
+            const mappedSlug = LEGACY_SERVICE_REDIRECTS[paramService.toLowerCase()] || paramService;
+            const found = displayServices.find(
+              (s: ServiceItem) => s.slug === mappedSlug || s.slug === paramService || s.id === paramService
             );
             if (found) {
               setFormData((prev) => ({ ...prev, serviceId: found.id }));
             }
-          } else if (sJson.services.length > 0) {
-            setFormData((prev) => ({ ...prev, serviceId: sJson.services[0].id }));
+          } else if (displayServices.length > 0) {
+            setFormData((prev) => ({ ...prev, serviceId: displayServices[0].id }));
           }
         }
 
@@ -560,9 +567,9 @@ function BookingContent() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* LEFT COLUMN: Vertical Stepper matching reference design */}
           <div className="lg:col-span-3 bg-white rounded-2xl border border-brand-border p-6 shadow-sm space-y-6">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-secondary-text">
+            <p className="text-xs font-bold uppercase tracking-wider text-secondary-text">
               Booking Steps
-            </h3>
+            </p>
             <div className="space-y-6" role="list">
               {STEPS.map((s) => {
                 const isActive = step === s.step;
@@ -603,7 +610,7 @@ function BookingContent() {
           <div className="lg:col-span-5 bg-white rounded-2xl border border-brand-border p-6 sm:p-8 shadow-sm">
             <div className="mb-6">
               <h1 className="text-2xl font-black text-brand-navy tracking-tight text-balance">
-                Book an Acting Driver Online in Tamil Nadu
+                Book an Acting Driver Online in Chennai &amp; Tamil Nadu
               </h1>
               <p className="text-xs text-secondary-text mt-1">
                 Need an acting driver? Book a professional driver for your personal car through Key2Drive. Submit your booking enquiry today.
@@ -615,7 +622,7 @@ function BookingContent() {
               {step === 1 && (
                 <motion.div
                   key="step1"
-                  initial={{ opacity: 0, y: 5 }}
+                  initial={false}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -5 }}
                   transition={{ duration: 0.15 }}
@@ -1038,12 +1045,12 @@ function BookingContent() {
           {/* RIGHT COLUMN: Luxury Car Photo matching reference design */}
           <div className="lg:col-span-4 rounded-2xl overflow-hidden shadow-sm border border-brand-border hidden lg:block bg-brand-navy">
             <div className="relative aspect-[4/5] w-full">
-              <img
+              <Image
                 src="/images/chauffeur-indian.jpg"
                 alt="Key2Drive Professional Acting Driver"
-                width={400}
-                height={500}
-                className="w-full h-full object-cover object-center"
+                fill
+                sizes="33vw"
+                className="object-cover object-center"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-brand-navy via-transparent to-transparent opacity-80" aria-hidden="true" />
               <div className="absolute bottom-6 left-6 right-6 text-white space-y-1">

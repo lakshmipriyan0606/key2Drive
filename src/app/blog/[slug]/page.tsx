@@ -1,7 +1,9 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import Image from "next/image";
 import { notFound } from "next/navigation";
+import { isUnoptimizedImageSrc } from "@/lib/utils";
 import {
   ArrowLeft,
   ArrowRight,
@@ -92,7 +94,7 @@ export default async function BlogDetailPage({
         slug: post.slug,
         headline: post.title,
         description: post.metaDescription || post.excerpt,
-        image: post.coverImage || "https://www.key2drivers.in/images/hero-driver.jpg",
+        image: post.coverImage || "/images/about-driver-indian.jpg",
         datePublished: new Date(post.publishedAt).toISOString(),
         dateModified: new Date(post.updatedAt || post.publishedAt).toISOString(),
         authorName: post.authorName || "Key2Drive Editorial Team",
@@ -160,12 +162,16 @@ export default async function BlogDetailPage({
           {/* Left Main Editorial Column */}
           <div className="lg:col-span-8 space-y-8">
             {post.coverImage && (
-              <div className="rounded-3xl overflow-hidden shadow-xl border border-white bg-slate-900 aspect-[16/9]">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+              <div className="relative rounded-3xl overflow-hidden shadow-xl border border-white bg-slate-900 aspect-[16/9]">
+                <Image
                   src={post.coverImage}
                   alt={post.coverImageAlt || post.title}
-                  className="w-full h-full object-cover object-top"
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 66vw"
+                  loading="eager"
+                  fetchPriority="high"
+                  unoptimized={isUnoptimizedImageSrc(post.coverImage)}
+                  className="object-cover object-top"
                 />
               </div>
             )}
@@ -291,12 +297,15 @@ export default async function BlogDetailPage({
               {relatedPosts.map((rel) => (
                 <Link key={rel.id} href={`/blog/${rel.slug}`} className="block group">
                   <div className="bg-white rounded-3xl border border-brand-border overflow-hidden shadow-2xs hover:shadow-md hover:border-brand-orange/50 transition-all h-full flex flex-col justify-between">
-                    <div className="aspect-[16/10] bg-slate-900 overflow-hidden">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                    <div className="relative aspect-[16/10] bg-slate-900 overflow-hidden">
+                      <Image
                         src={rel.coverImage}
                         alt={rel.coverImageAlt || rel.title}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                        fill
+                        sizes="(max-width: 768px) 100vw, 33vw"
+                        loading="lazy"
+                        unoptimized={isUnoptimizedImageSrc(rel.coverImage)}
+                        className="object-cover object-top group-hover:scale-105 transition-transform duration-500"
                       />
                     </div>
                     <div className="p-5 space-y-2.5 flex-1 flex flex-col justify-between">

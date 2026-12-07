@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { requireSuperAdminSession } from "@/lib/rbac";
-import { getAllSeoPages, isNonProdPreviewEnv, SITE_BASE_URL } from "@/lib/seo/seoRepository";
+import {
+  getAllSeoPages,
+  isNonProdPreviewEnv,
+  LEGACY_SERVICE_REDIRECTS,
+  SITE_BASE_URL,
+} from "@/lib/seo/seoRepository";
 import { getAllAdminServices } from "@/lib/services/serviceRepository";
 import { getAllAdminBlogs } from "@/lib/blogs/blogRepository";
 
@@ -63,9 +68,14 @@ export async function GET(request: Request) {
           lastModified: p.updatedAt,
         })),
       ...serviceSeoList
-        .filter((s) => s.status === "PUBLISHED" && s.robotsIndex)
+        .filter(
+          (s) =>
+            s.status === "PUBLISHED" &&
+            s.robotsIndex &&
+            !Object.prototype.hasOwnProperty.call(LEGACY_SERVICE_REDIRECTS, s.slug)
+        )
         .map((s) => ({
-          url: s.url,
+          url: s.canonicalUrl || s.url,
           source: "Service" as const,
           label: s.title,
           lastModified: s.updatedAt,
@@ -89,10 +99,19 @@ export async function GET(request: Request) {
           label: p.label,
         })),
       ...serviceSeoList
-        .filter((s) => s.status !== "PUBLISHED" || !s.robotsIndex)
+        .filter(
+          (s) =>
+            s.status !== "PUBLISHED" ||
+            !s.robotsIndex ||
+            Object.prototype.hasOwnProperty.call(LEGACY_SERVICE_REDIRECTS, s.slug)
+        )
         .map((s) => ({
           url: s.url,
-          reason: s.status !== "PUBLISHED" ? "Draft service" : "noindex",
+          reason: Object.prototype.hasOwnProperty.call(LEGACY_SERVICE_REDIRECTS, s.slug)
+            ? `Redirected to /services/${LEGACY_SERVICE_REDIRECTS[s.slug]}`
+            : s.status !== "PUBLISHED"
+            ? "Draft service"
+            : "noindex",
           label: s.title,
         })),
       ...blogSeoList

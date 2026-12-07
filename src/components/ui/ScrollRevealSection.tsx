@@ -115,10 +115,7 @@ export default function ScrollRevealSection({
 
   return (
     <motion.div
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once, margin: viewportMargin }}
-      variants={getVariants()}
+      initial={false}
       className={className}
       {...props}
     >
@@ -144,21 +141,7 @@ export function MotionSection({
 
   return (
     <motion.section
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: "-40px" }}
-      variants={{
-        hidden: { opacity: 0, y: 18 },
-        visible: {
-          opacity: 1,
-          y: 0,
-          transition: {
-            duration: 0.5,
-            delay,
-            ease: MOTION_EASINGS.easeOut,
-          },
-        },
-      }}
+      initial={false}
       className={className}
       {...props}
     >
@@ -185,19 +168,7 @@ export function MotionStagger({
 
   return (
     <motion.div
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: "-40px" }}
-      variants={{
-        hidden: { opacity: 0 },
-        visible: {
-          opacity: 1,
-          transition: {
-            staggerChildren: staggerDelay,
-            delayChildren,
-          },
-        },
-      }}
+      initial={false}
       className={className}
       {...props}
     >
@@ -221,7 +192,7 @@ export function MotionItem({
   }
 
   return (
-    <motion.div variants={staggerItemVariants} className={className} {...props}>
+    <motion.div initial={false} className={className} {...props}>
       {children}
     </motion.div>
   );
@@ -243,10 +214,7 @@ export function MotionHeading({
 
   return (
     <motion.div
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: "-30px" }}
-      variants={fadeUpVariants}
+      initial={false}
       className={className}
       {...props}
     >
@@ -271,10 +239,7 @@ export function MotionImage({
 
   return (
     <motion.div
-      initial="hidden"
-      whileInView="visible"
-      viewport={{ once: true, margin: "-40px" }}
-      variants={imageRevealVariants}
+      initial={false}
       className={className}
       {...props}
     >

@@ -174,6 +174,22 @@ export function getServiceSchema(includeContext = true) {
             url: `${BASE_URL}/services/monthly-driver-chennai`,
           },
         },
+        {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: "Corporate Acting Driver Service in Chennai",
+            url: `${BASE_URL}/services/corporate-chauffeur`,
+          },
+        },
+        {
+          "@type": "Offer",
+          itemOffered: {
+            "@type": "Service",
+            name: "Personal Acting Driver in Chennai",
+            url: `${BASE_URL}/services/personal-chauffeur`,
+          },
+        },
       ],
     },
   };
@@ -317,6 +333,10 @@ export function buildBlogPostingNode(params: {
 }) {
   const url = `${BASE_URL}/blog/${params.slug}`;
   const imageUrl = params.image.startsWith("http") ? params.image : `${BASE_URL}${params.image}`;
+  const isTeamAuthor =
+    !params.authorName ||
+    /key2drive|editorial|team/i.test(params.authorName);
+
   return {
     "@type": "BlogPosting",
     "@id": `${url}#article`,
@@ -325,10 +345,12 @@ export function buildBlogPostingNode(params: {
     image: imageUrl,
     datePublished: params.datePublished,
     dateModified: params.dateModified,
-    author: {
-      "@type": "Person",
-      name: params.authorName,
-    },
+    author: isTeamAuthor
+      ? { "@id": ORG_ID }
+      : {
+          "@type": "Person",
+          name: params.authorName,
+        },
     publisher: {
       "@id": ORG_ID,
     },

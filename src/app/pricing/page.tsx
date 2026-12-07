@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import TariffsPageClient from "../tariffs/TariffsPageClient";
 import JsonLd from "@/components/seo/JsonLd";
-import { buildSubPageGraph, getServiceSchema } from "@/lib/seo/schema";
+import { buildSubPageGraph } from "@/lib/seo/schema";
 import { buildCorePageMetadata, getSeoPageByPath } from "@/lib/seo/seoRepository";
 
 export const revalidate = 60;
@@ -21,7 +21,6 @@ export default async function PricingPage() {
       { name: "Home", url: "/" },
       { name: "Pricing & Tariffs", url: "/pricing" },
     ],
-    extraNodes: [getServiceSchema(false)],
   });
 
   return (

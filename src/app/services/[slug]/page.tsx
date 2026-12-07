@@ -1,7 +1,9 @@
 import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import Image from "next/image";
+import { notFound, permanentRedirect } from "next/navigation";
+import { isUnoptimizedImageSrc } from "@/lib/utils";
 import {
   Clock,
   ShieldCheck,
@@ -9,21 +11,24 @@ import {
   Phone,
   Car,
   ArrowLeft,
+  ArrowRight,
   Eye,
   MapPin,
+  Sparkles,
 } from "lucide-react";
 import JsonLd from "@/components/seo/JsonLd";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
-import ScrollRevealSection, {
-  MotionStagger,
-  MotionItem,
-  MotionHeading,
-} from "@/components/ui/ScrollRevealSection";
+import ServiceFaqAccordion from "@/components/services/ServiceFaqAccordion";
+import ScrollRevealSection from "@/components/ui/ScrollRevealSection";
 import { CONTACT_DETAILS } from "@/lib/constants/navigation";
 import { getServiceBySlug, getPublishedServices } from "@/lib/services/serviceRepository";
 import { buildSubPageGraph, getDedicatedServiceSchema } from "@/lib/seo/schema";
-import { isNonProdPreviewEnv } from "@/lib/seo/seoRepository";
+import {
+  isNonProdPreviewEnv,
+  LEGACY_SERVICE_REDIRECTS,
+  parseKeywordsList,
+} from "@/lib/seo/seoRepository";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -55,7 +60,9 @@ const SERVICE_IMAGES: Record<string, string> = {
 
 export async function generateStaticParams() {
   const services = await getPublishedServices();
-  return services.map((s) => ({ slug: s.slug }));
+  return services
+    .filter((s) => !Object.prototype.hasOwnProperty.call(LEGACY_SERVICE_REDIRECTS, s.slug))
+    .map((s) => ({ slug: s.slug }));
 }
 
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
@@ -85,13 +92,14 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
     service.imageUrl ||
     SERVICE_IMAGES[service.slug] ||
     DEFAULT_SERVICE_IMAGE;
+  const keywords = parseKeywordsList(seo?.focusKeyword, seo?.secondaryKeywords);
 
   return {
     title: {
       absolute: title,
     },
     description,
-    keywords: seo?.focusKeyword ? [seo.focusKeyword] : undefined,
+    keywords,
     alternates: {
       canonical: canonicalUrl,
     },
@@ -129,11 +137,54 @@ export default async function DynamicServiceDetailPage({ params, searchParams }:
   const { preview } = await searchParams;
   const isPreview = preview === "true";
 
+  const normalizedSlug = slug.toLowerCase().trim();
+  if (!isPreview && Object.prototype.hasOwnProperty.call(LEGACY_SERVICE_REDIRECTS, normalizedSlug)) {
+    permanentRedirect(`/services/${LEGACY_SERVICE_REDIRECTS[normalizedSlug]}`);
+  }
+
   const service = await getServiceBySlug(slug, { allowDraft: isPreview });
 
   if (!service) {
     notFound();
   }
+
+  const allPublishedServices = await getPublishedServices();
+  const explicitRelated = (service.relatedServices || [])
+    .map((rel: any) => rel.relatedService)
+    .filter((rel: any) => rel && rel.status === "PUBLISHED" && rel.slug !== service.slug);
+  const relatedServicesList =
+    explicitRelated.length > 0
+      ? explicitRelated
+      : allPublishedServices
+          .filter(
+            (s) =>
+              s.slug !== service.slug &&
+              !Object.prototype.hasOwnProperty.call(LEGACY_SERVICE_REDIRECTS, s.slug)
+          )
+          .slice(0, 3);
+
+  let coverageLocalities: string[] = [];
+  if (service.coverage?.localities) {
+    try {
+      const parsed = JSON.parse(service.coverage.localities);
+      if (Array.isArray(parsed)) {
+        coverageLocalities = parsed.map(String).filter(Boolean);
+      }
+    } catch {
+      coverageLocalities = String(service.coverage.localities)
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+    }
+  }
+
+  const visibleContentSections = (service.contentSections || []).filter(
+    (sec: any) => sec.isVisible !== false && (sec.heading || sec.content)
+  );
+  const enabledFaqs = (service.faqs || []).filter(
+    (faq: any) => faq.isEnabled !== false && faq.question && faq.answer
+  );
+  const benefitsList = service.benefitsList || [];
 
   const hero = service.hero || {};
   const cta = service.cta || {};
@@ -398,10 +449,15 @@ export default async function DynamicServiceDetailPage({ params, searchParams }:
               {/* Primary Service Image */}
               <div className="rounded-3xl overflow-hidden border border-brand-border bg-white shadow-md relative group">
                 <div className="relative aspect-4/3 w-full overflow-hidden bg-slate-100">
-                  <img
+                  <Image
                     src={primaryImage}
                     alt={`${service.title} - Key2Drive Acting Driver in Chennai`}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 42vw"
+                    loading="eager"
+                    fetchPriority="high"
+                    unoptimized={isUnoptimizedImageSrc(primaryImage)}
+                    className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent pointer-events-none" />
                   <div className="absolute bottom-4 left-4 right-4 flex items-center justify-between text-white text-xs">
@@ -418,28 +474,165 @@ export default async function DynamicServiceDetailPage({ params, searchParams }:
               {secondaryImage && (
                 <div className="rounded-2xl overflow-hidden border border-brand-border bg-white shadow-xs relative group">
                   <div className="relative aspect-video w-full overflow-hidden bg-slate-100">
-                    <img
+                    <Image
                       src={secondaryImage}
                       alt={`${service.title} - Additional View`}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                      fill
+                      sizes="(max-width: 1024px) 100vw, 42vw"
+                      loading="lazy"
+                      unoptimized={isUnoptimizedImageSrc(secondaryImage)}
+                      className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                     />
                   </div>
                 </div>
               )}
 
-              {/* Quick Area Badge */}
-              <div className="p-4 rounded-2xl bg-white border border-brand-border shadow-xs text-left space-y-1">
-                <div className="flex items-center gap-2 text-brand-navy font-bold text-xs">
-                  <MapPin className="w-3.5 h-3.5 text-brand-orange" />
-                  <span>Doorstep Driver Dispatch in Chennai</span>
+              {/* Quick Area Badge & Dynamic Coverage Localities */}
+              <div className="p-5 rounded-2xl bg-white border border-brand-border shadow-xs text-left space-y-2.5">
+                <div className="flex items-center gap-2 text-brand-navy font-bold text-xs sm:text-sm">
+                  <MapPin className="w-4 h-4 text-brand-orange shrink-0" />
+                  <span>
+                    {service.coverage?.heading || "Doorstep Driver Dispatch in Chennai"}
+                  </span>
                 </div>
-                <p className="text-[11px] text-secondary-text leading-relaxed">
-                  Available across Tambaram, Velachery, Anna Nagar, Adyar, OMR, ECR, Porur, Guindy and all Chennai suburbs.
+                <p className="text-xs text-secondary-text leading-relaxed">
+                  {service.coverage?.description ||
+                    "Available across Tambaram, Velachery, Anna Nagar, Adyar, OMR, ECR, Porur, Guindy and all Chennai suburbs."}
                 </p>
+                {coverageLocalities.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {coverageLocalities.map((loc, idx) => (
+                      <span
+                        key={idx}
+                        className="px-2.5 py-1 rounded-full bg-brand-warm-bg border border-brand-border text-[11px] font-medium text-brand-navy"
+                      >
+                        {loc}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
         </ScrollRevealSection>
+
+        {/* BENEFITS & USE CASES */}
+        {benefitsList.length > 0 && (
+          <section className="space-y-6">
+            <div className="space-y-1 text-left">
+              <span className="text-xs font-bold uppercase tracking-wider text-brand-orange">
+                Ideal For
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-brand-navy">
+                Key Benefits of {service.title}
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-left">
+              {benefitsList.map((benefit: any, idx: number) => (
+                <div
+                  key={benefit.id || idx}
+                  className="p-5 rounded-2xl bg-white border border-brand-border shadow-xs space-y-2"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-amber-50 text-brand-orange flex items-center justify-center">
+                    <Sparkles className="w-4 h-4" aria-hidden="true" />
+                  </div>
+                  <h3 className="font-bold text-sm text-brand-navy">{benefit.title}</h3>
+                  {benefit.description && (
+                    <p className="text-xs text-secondary-text leading-relaxed">
+                      {benefit.description}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* ADDITIONAL CONTENT SECTIONS */}
+        {visibleContentSections.length > 0 && (
+          <section className="space-y-6">
+            {visibleContentSections.map((sec: any, idx: number) => (
+              <div
+                key={sec.id || idx}
+                className="p-6 sm:p-8 rounded-3xl bg-white border border-brand-border shadow-xs space-y-3 text-left"
+              >
+                {sec.subheading && (
+                  <span className="text-xs font-bold uppercase tracking-wider text-brand-orange block">
+                    {sec.subheading}
+                  </span>
+                )}
+                <h2 className="text-xl sm:text-2xl font-extrabold text-brand-navy">
+                  {sec.heading}
+                </h2>
+                <div className="text-sm text-secondary-text leading-relaxed whitespace-pre-line">
+                  {sec.content}
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {/* SERVICE FAQS */}
+        {enabledFaqs.length > 0 && (
+          <section className="space-y-6">
+            <div className="space-y-1 text-left">
+              <span className="text-xs font-bold uppercase tracking-wider text-brand-orange">
+                Common Questions
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-brand-navy">
+                {service.title} — Frequently Asked Questions
+              </h2>
+            </div>
+            <ServiceFaqAccordion
+              faqs={enabledFaqs.map((f: any) => ({
+                question: f.question,
+                answer: f.answer,
+              }))}
+            />
+          </section>
+        )}
+
+        {/* RELATED SERVICES (INTERNAL LINKING) */}
+        {relatedServicesList.length > 0 && (
+          <section className="space-y-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl sm:text-2xl font-extrabold text-brand-navy">
+                Related Acting Driver Services in Chennai
+              </h2>
+              <Link
+                href="/services"
+                className="inline-flex items-center gap-1 text-xs font-bold text-brand-orange hover:underline"
+              >
+                <span>All Services</span>
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-left">
+              {relatedServicesList.map((rel: any) => (
+                <Link
+                  key={rel.id || rel.slug}
+                  href={`/services/${rel.slug}`}
+                  className="p-5 rounded-2xl bg-white border border-brand-border hover:border-brand-orange/50 hover:shadow-md transition-all flex flex-col justify-between gap-3 group"
+                >
+                  <div className="space-y-1.5">
+                    <h3 className="font-bold text-base text-brand-navy group-hover:text-brand-orange transition-colors">
+                      {rel.title}
+                    </h3>
+                    {(rel.shortDescription || rel.description) && (
+                      <p className="text-xs text-secondary-text leading-relaxed line-clamp-2">
+                        {rel.shortDescription || rel.description}
+                      </p>
+                    )}
+                  </div>
+                  <span className="inline-flex items-center gap-1 text-xs font-bold text-brand-navy group-hover:text-brand-orange">
+                    <span>Explore Service</span>
+                    <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* CLEAN CONTACT CTA BANNER */}
         <ScrollRevealSection direction="up" delayMs={60}>
