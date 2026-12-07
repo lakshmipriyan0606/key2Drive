@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import HomePageClient, { HomeServiceSummary } from "./HomePageClient";
+import HomePageClient, { HomeBlogSummary, HomeServiceSummary } from "./HomePageClient";
 import JsonLd from "@/components/seo/JsonLd";
+import { getPublishedBlogs } from "@/lib/blogs/blogRepository";
 import { getGlobalContent, getPageContent } from "@/lib/cms/pageContentRepository";
 import { buildHomePageGraph } from "@/lib/seo/schema";
 import { buildCorePageMetadata, LEGACY_SERVICE_REDIRECTS } from "@/lib/seo/seoRepository";
@@ -13,10 +14,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function HomePage() {
-  const [homeContent, globalContent, allServices] = await Promise.all([
+  const [homeContent, globalContent, allServices, allBlogs] = await Promise.all([
     getPageContent("home"),
     getGlobalContent(),
     getPublishedServices(),
+    getPublishedBlogs(),
   ]);
 
   const canonicalServices: HomeServiceSummary[] = allServices
@@ -29,6 +31,15 @@ export default async function HomePage() {
       category: s.category,
     }));
 
+  const featuredGuides: HomeBlogSummary[] = allBlogs.slice(0, 3).map((b) => ({
+    id: b.id,
+    slug: b.slug,
+    title: b.title,
+    excerpt: b.excerpt,
+    category: b.category,
+    readTimeMinutes: b.readTimeMinutes,
+  }));
+
   const graph = buildHomePageGraph();
 
   return (
@@ -38,6 +49,7 @@ export default async function HomePage() {
         content={homeContent}
         globalContent={globalContent}
         services={canonicalServices}
+        guides={featuredGuides}
       />
     </>
   );

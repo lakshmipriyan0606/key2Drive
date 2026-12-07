@@ -39,6 +39,15 @@ export interface HomeServiceSummary {
   category?: string;
 }
 
+export interface HomeBlogSummary {
+  id: string;
+  slug: string;
+  title: string;
+  excerpt: string;
+  category: string;
+  readTimeMinutes: number;
+}
+
 const DEFAULT_HOME_SERVICES: HomeServiceSummary[] = [
   {
     id: "hourly-driver-chennai",
@@ -101,12 +110,14 @@ interface HomePageClientProps {
   content?: HomePageContent;
   globalContent?: GlobalBrandContent;
   services?: HomeServiceSummary[];
+  guides?: HomeBlogSummary[];
 }
 
 export default function HomePageClient({
   content = DEFAULT_HOME_CONTENT,
   globalContent = DEFAULT_GLOBAL_CONTENT,
   services = DEFAULT_HOME_SERVICES,
+  guides = [],
 }: HomePageClientProps) {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
@@ -416,6 +427,63 @@ export default function HomePageClient({
           </div>
         </section>
       </ScrollRevealSection>
+
+      {/* 5B. CHENNAI ACTING DRIVER GUIDES (Internal Blog Links) */}
+      {guides.length > 0 && (
+        <section className="py-12 sm:py-16 bg-brand-warm-bg border-t border-brand-border">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10 text-left">
+              <div className="space-y-2 max-w-2xl">
+                <span className="text-xs font-bold uppercase tracking-wider text-brand-orange">
+                  Driving Guides &amp; Local Tips
+                </span>
+                <h2 className="text-3xl sm:text-4xl font-extrabold text-brand-navy tracking-tight text-balance">
+                  Chennai Acting Driver Guides
+                </h2>
+                <p className="text-secondary-text text-sm sm:text-base">
+                  Helpful checklists on acting driver verification, Chennai Airport (MAA) transfers, transparent charges, and highway outstation trips.
+                </p>
+              </div>
+              <Link
+                href="/blog"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white border border-brand-border text-brand-navy text-xs font-bold hover:border-brand-orange/60 transition-colors self-start sm:self-auto shrink-0"
+              >
+                <BookOpen className="w-3.5 h-3.5 text-brand-orange" aria-hidden="true" />
+                <span>View All Guides</span>
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5 text-left">
+              {guides.map((guide) => (
+                <Link
+                  key={guide.id}
+                  href={`/blog/${guide.slug}`}
+                  className="group p-6 rounded-2xl bg-white border border-brand-border hover:border-brand-orange/50 hover:shadow-md transition-all flex flex-col justify-between gap-4"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="font-bold uppercase tracking-wider text-brand-orange">
+                        {guide.category}
+                      </span>
+                      <span className="text-secondary-text">{guide.readTimeMinutes} min read</span>
+                    </div>
+                    <h3 className="text-base sm:text-lg font-extrabold text-brand-navy group-hover:text-brand-orange transition-colors leading-snug">
+                      {guide.title}
+                    </h3>
+                    <p className="text-xs sm:text-sm text-secondary-text leading-relaxed line-clamp-3">
+                      {guide.excerpt}
+                    </p>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-navy group-hover:text-brand-orange">
+                    <span>Read Guide</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" aria-hidden="true" />
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* 6. FINAL CALL TO ACTION BANNER */}
       <ScrollRevealSection direction="up" delayMs={80}>

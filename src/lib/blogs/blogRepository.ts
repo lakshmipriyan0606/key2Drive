@@ -24,7 +24,7 @@ export function estimateReadTime(content: string): number {
   return Math.max(1, Math.round(words / 180));
 }
 
-const DEFAULT_SEED_POSTS: Array<Omit<BlogPostItem, "createdAt" | "updatedAt">> = [
+export const DEFAULT_SEED_POSTS: Array<Omit<BlogPostItem, "createdAt" | "updatedAt">> = [
   {
     id: "blog_seed_1",
     slug: "how-to-choose-safe-acting-driver-chennai",
@@ -91,8 +91,8 @@ Heading to Chennai International Airport (MAA) from OMR, Anna Nagar, or New Peru
     coverImageAlt: "Acting driver assisting with Chennai airport car transfer",
     category: "Chennai Travel",
     tags: ["Chennai Airport", "Airport Drop", "GST Road", "24/7 Driver"],
-    authorName: "Arun Prakash",
-    authorRole: "Operations Lead, Chennai",
+    authorName: "Key2Drive Operations Team",
+    authorRole: "Airport Dispatch Desk, Chennai",
     readTimeMinutes: 3,
     status: "PUBLISHED",
     isFeatured: false,
@@ -179,6 +179,101 @@ Still unsure which fits best? Call or WhatsApp Key2Drive dispatch at +91 72001 3
       "Compare hourly and full-day acting driver packages in Chennai so you pick the most cost-effective plan for meetings, hospitals, and shopping.",
     focusKeyword: "hourly vs full day acting driver chennai",
     publishedAt: "2026-11-12T11:00:00.000Z",
+  },
+  {
+    id: "blog_seed_5",
+    slug: "acting-driver-rates-charges-chennai-guide",
+    title: "Acting Driver Charges in Chennai: Hourly, Full-Day, Night & Outstation Guide",
+    excerpt:
+      "Wondering how acting driver billing works in Chennai? Understand hourly minimums, 8-hour full-day slabs, night allowances, and outstation bata with zero surge.",
+    content: `## How Acting Driver Billing Works in Chennai
+
+When hiring a call driver or acting driver for your personal car in Chennai, transparent billing matters just as much as safe driving. Unlike app-based cabs that multiply fares during rain or peak office hours, a dedicated acting driver service prices based on duty duration, trip type, and time of day.
+
+## 1. Hourly City Driver Packages
+
+- **Minimum Duty Slab:** Hourly acting drivers are typically booked for short city errands, hospital visits, shopping in T. Nagar, or evening dining with a standard minimum 4-hour slab.
+- **Extra Hour Calculation:** If your meeting or family function runs longer, additional time is billed transparently at standard extra-hour increments without penalty.
+- **Zero Surge Pricing:** Rainy evenings on OMR, Anna Salai traffic, or festival weekends do not trigger dynamic surge multipliers.
+
+## 2. Full-Day Packages (8 Hours / 80 Km & Extended 12 Hours)
+
+- **All-Day Standby:** Ideal for corporate visits across Guindy, Ambattur, and Sholinganallur or wedding schedules with multiple stops inside Chennai city limits.
+- **Predictable Billing:** Covers both included hours and city kilometer limits under one clear slab before extra-hour or extra-km charges apply.
+
+## 3. Night Allowance & Early-Morning Airport Trips
+
+- **Late-Night & Red-Eye Support:** Trips operating between 10:00 PM and 6:00 AM—such as 3:00 AM Chennai Airport (MAA) drops or late-night returns—include a nominal night allowance communicated upfront before dispatch.
+- **Waiting Grace Period:** Standard city pickups include a 15-minute complimentary grace period, while airport arrivals receive a 30-minute window from touchdown.
+
+## 4. Outstation Daily Bata, Tolls & Permits
+
+- **Outstation Journeys:** Multi-day highway trips to Pondicherry, Tirupati, Bengaluru, Coimbatore, or Madurai include daily driver bata plus overnight food and stay arrangements (or a nominal halt allowance if accommodation is not provided).
+- **Direct Owner Expenses:** FASTag highway tolls, parking fees, and interstate entry permits are paid directly by the car owner.
+
+## Get an Instant Quote Before Your Trip
+
+Share your pickup locality, car transmission (manual, automatic, or EV), and trip duration with Key2Drive 24/7 dispatch at **+91 72001 32709** or via WhatsApp to confirm exact charges before your driver starts.`,
+    coverImage: "/images/chauffeur-indian.jpg",
+    coverImageAlt: "Verified acting driver in Chennai standing beside a personal sedan",
+    category: "Driving Guides",
+    tags: ["Acting Driver Rates", "Chennai Call Driver", "Zero Surge", "Outstation Bata"],
+    authorName: "Key2Drive Dispatch Team",
+    authorRole: "Transparent Billing Desk",
+    readTimeMinutes: 4,
+    status: "PUBLISHED",
+    isFeatured: false,
+    metaTitle: "Acting Driver Rates & Charges in Chennai | Key2Drive",
+    metaDescription:
+      "Understand acting driver charges in Chennai: hourly slabs, 8-hour full-day packages, night allowance, and outstation bata with zero surge pricing.",
+    focusKeyword: "acting driver rates in chennai",
+    publishedAt: "2026-12-03T09:30:00.000Z",
+  },
+  {
+    id: "blog_seed_6",
+    slug: "monthly-car-driver-chennai-family-office-guide",
+    title: "Hiring a Monthly Basis Car Driver in Chennai for Family, Office & Senior Citizens",
+    excerpt:
+      "Tired of hiring and managing full-time drivers yourself? Learn how Key2Drive's monthly basis driver retainer in Chennai solves daily commutes and leave backups.",
+    content: `## Why Chennai Families and Executives Choose Monthly Retainer Drivers
+
+Managing a private full-time car driver directly often leads to sudden absences, unverified references, and stressful replacement searches. A managed monthly basis driver service in Chennai removes those headaches while keeping your family and executives moving smoothly every day.
+
+## Ideal Uses for a Monthly Basis Driver
+
+- **Daily Office Commutes:** Productive backseat travel along OMR IT Corridor, Guindy, Nungambakkam, and Anna Salai without peak-hour fatigue.
+- **Senior Citizen & Hospital Mobility:** Patient, punctual drivers assisting parents safely to regular clinic visits and family gatherings across Adyar, Mylapore, Anna Nagar, and Tambaram.
+- **School & Family Errands:** Consistent, familiar drivers trained in polite etiquette and strict family privacy.
+- **Corporate & Director Cars:** Formal attire, defensive driving discipline, and clean monthly invoicing for businesses.
+
+## What Makes a Managed Monthly Driver Safer
+
+### 1. Police, Aadhaar & RTO Licence Screening
+Every monthly driver undergoes permanent RTO Light Motor Vehicle (LMV) licence verification, residential address validation, and background screening before placement.
+
+### 2. Guaranteed Leave Replacement
+If your assigned driver needs leave or falls ill, Key2Drive dispatches a vetted replacement driver from our Chennai pool so your workday or family schedule is never disrupted.
+
+### 3. Manual, Automatic, SUV & Luxury Car Readiness
+From daily hatchbacks and 7-seater MPVs to CVT/DCT automatics, EVs, and luxury sedans, drivers are matched specifically to your vehicle type.
+
+## Request a Monthly Driver Trial
+
+Call **+91 72001 32709** or message Key2Drive on WhatsApp with your residential area in Chennai, daily duty hours, and car model to arrange a driver match.`,
+    coverImage: "/images/about-driver-indian.jpg",
+    coverImageAlt: "Monthly basis personal car driver in Chennai for families and offices",
+    category: "Safety & Verification",
+    tags: ["Monthly Driver Chennai", "Family Car Driver", "Corporate Driver", "Senior Citizen Travel"],
+    authorName: "Key2Drive Safety Team",
+    authorRole: "Verification & Retainer Desk",
+    readTimeMinutes: 4,
+    status: "PUBLISHED",
+    isFeatured: false,
+    metaTitle: "Monthly Car Driver in Chennai for Family & Office | Key2Drive",
+    metaDescription:
+      "Hire a background-verified monthly car driver in Chennai for office commutes, senior citizens, and family travel with guaranteed leave backup.",
+    focusKeyword: "monthly car driver chennai",
+    publishedAt: "2026-12-06T10:00:00.000Z",
   },
 ];
 
