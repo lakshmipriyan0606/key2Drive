@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import ContactPageClient from "./ContactPageClient";
 import JsonLd from "@/components/seo/JsonLd";
+import { buildGoogleMapsDirectionsUrl } from "@/lib/cms/mapUtils";
 import { getGlobalContent, getPageContent } from "@/lib/cms/pageContentRepository";
-import { buildSubPageGraph } from "@/lib/seo/schema";
+import { buildContactLocationNodes, buildSubPageGraph } from "@/lib/seo/schema";
 import { buildCorePageMetadata, getSeoPageByPath } from "@/lib/seo/seoRepository";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,22 @@ export default async function ContactPage() {
     getPageContent("contact"),
     getGlobalContent(),
   ]);
+
+  const locationNodes = buildContactLocationNodes(
+    (contactContent.locations || []).map((loc) => ({
+      id: loc.id,
+      name: loc.name,
+      address: loc.address,
+      city: loc.city,
+      phone: loc.phone || globalContent.phoneDisplay,
+      hasMapUrl: buildGoogleMapsDirectionsUrl({
+        directionsUrl: loc.directionsUrl || contactContent.mapDirectionsUrl,
+        mapQuery: loc.mapQuery || contactContent.mapQuery,
+        fallbackAddress: loc.address || globalContent.addressDisplay,
+      }),
+    }))
+  );
+
   const graph = buildSubPageGraph({
     path: "/contact",
     name: seo.metaTitle,
@@ -26,6 +43,7 @@ export default async function ContactPage() {
       { name: "Home", url: "/" },
       { name: "Contact", url: "/contact" },
     ],
+    extraNodes: locationNodes,
   });
 
   return (

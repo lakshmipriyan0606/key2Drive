@@ -9,17 +9,24 @@ import {
   getPageContent,
   updatePageContent,
 } from '@/lib/cms/pageContentRepository';
+import {
+  buildGoogleMapsDirectionsUrl,
+  buildGoogleMapsEmbedUrl,
+  sanitizeMapEmbedInput,
+} from '@/lib/cms/mapUtils';
 import { signAdminToken, SESSION_COOKIE_NAME } from '@/lib/auth';
 
 describe('Dynamic Page Content & Global Brand CMS Integration Suite', () => {
   let adminCookie: string;
   let originalHome: Awaited<ReturnType<typeof getPageContent<'home'>>> | null = null;
   let originalAbout: Awaited<ReturnType<typeof getPageContent<'about'>>> | null = null;
+  let originalContact: Awaited<ReturnType<typeof getPageContent<'contact'>>> | null = null;
 
   beforeAll(async () => {
     await ensurePageContentTable();
     originalHome = await getPageContent('home');
     originalAbout = await getPageContent('about');
+    originalContact = await getPageContent('contact');
     const token = signAdminToken({
       uid: 'admin-cms-test',
       em: 'superadmin@key2drive.com',
@@ -36,6 +43,9 @@ describe('Dynamic Page Content & Global Brand CMS Integration Suite', () => {
     }
     if (originalAbout) {
       await updatePageContent('about', originalAbout);
+    }
+    if (originalContact) {
+      await updatePageContent('contact', originalContact);
     }
   });
 
@@ -162,5 +172,74 @@ describe('Dynamic Page Content & Global Brand CMS Integration Suite', () => {
       })
     );
     expect(badRes.status).toBe(400);
+  });
+
+  it('persists dynamic Contact map settings and multiple Admin-added locations cleanly', async () => {
+    const putContactRes = await adminCmsPUT(
+      new Request('http://localhost:3000/api/admin/cms', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: adminCookie,
+        },
+        body: JSON.stringify({
+          pageKey: 'contact',
+          content: {
+            mapEnabled: true,
+            mapHeading: 'Key2Drive Chennai & OMR Locations',
+            mapQuery: 'Anna Nagar, Chennai',
+            locations: [
+              {
+                id: 'loc-hq',
+                name: 'New Perungalathur HQ',
+                address: 'Saai Avenue, Sekar Nagar, New Perungalathur, Chennai - 600063',
+                city: 'Chennai, Tamil Nadu',
+                phone: '+91 72001 32709',
+                hours: '24/7',
+                mapQuery: 'New Perungalathur, Chennai',
+                directionsUrl: '',
+              },
+              {
+                id: 'loc-omr',
+                name: 'OMR Sholinganallur Dispatch Hub',
+                address: 'OMR IT Corridor, Sholinganallur, Chennai - 600119',
+                city: 'Chennai, Tamil Nadu',
+                phone: '+91 72001 32709',
+                hours: '24/7',
+                mapQuery: '12.9010,80.2279',
+                directionsUrl: '',
+              },
+            ],
+          },
+        }),
+      })
+    );
+    expect(putContactRes.status).toBe(200);
+    const putContactJson = await putContactRes.json();
+    expect(putContactJson.success).toBe(true);
+    expect(putContactJson.content.locations).toHaveLength(2);
+    expect(putContactJson.content.locations[1].name).toBe('OMR Sholinganallur Dispatch Hub');
+
+    const pubContactRes = await publicCmsGET(
+      new Request('http://localhost:3000/api/cms/content?page=contact')
+    );
+    expect(pubContactRes.status).toBe(200);
+    const pubContactJson = await pubContactRes.json();
+    expect(pubContactJson.content.mapHeading).toBe('Key2Drive Chennai & OMR Locations');
+    expect(pubContactJson.content.locations).toHaveLength(2);
+
+    // Map URL helpers safely extract iframe src, reject unsafe schemes, and build fallback URLs
+    expect(
+      sanitizeMapEmbedInput(
+        '<iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12" width="600"></iframe>'
+      )
+    ).toBe('https://www.google.com/maps/embed?pb=!1m18!1m12');
+    expect(sanitizeMapEmbedInput('javascript:alert(1)')).toBe('');
+    expect(buildGoogleMapsEmbedUrl({ mapQuery: 'Tambaram, Chennai' })).toContain(
+      'https://maps.google.com/maps?q=Tambaram%2C%20Chennai'
+    );
+    expect(buildGoogleMapsDirectionsUrl({ mapQuery: 'Tambaram, Chennai' })).toContain(
+      'https://www.google.com/maps/search/?api=1&query=Tambaram%2C%20Chennai'
+    );
   });
 });

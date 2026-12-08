@@ -359,3 +359,33 @@ export function buildBlogPostingNode(params: {
     },
   };
 }
+
+/**
+ * Location Place nodes for Contact page (/contact) matching visible CMS locations and map links.
+ */
+export function buildContactLocationNodes(
+  locations: Array<{
+    id?: string;
+    name: string;
+    address: string;
+    city?: string;
+    phone?: string;
+    hasMapUrl?: string;
+  }>
+) {
+  return locations
+    .filter((loc) => loc.name.trim() && loc.address.trim())
+    .map((loc, idx) => ({
+      "@type": "Place",
+      "@id": `${BASE_URL}/contact#location-${encodeURIComponent(loc.id || String(idx + 1))}`,
+      name: loc.name.trim(),
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: loc.address.trim(),
+        ...(loc.city?.trim() ? { addressLocality: loc.city.trim() } : {}),
+        addressCountry: "IN",
+      },
+      ...(loc.phone?.trim() ? { telephone: loc.phone.trim() } : {}),
+      ...(loc.hasMapUrl ? { hasMap: loc.hasMapUrl } : {}),
+    }));
+}

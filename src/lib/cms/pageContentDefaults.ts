@@ -127,6 +127,17 @@ export interface ServicesOverviewContent {
   helpBannerSubtitle: string;
 }
 
+export interface ContactLocationItem {
+  id: string;
+  name: string;
+  address: string;
+  city: string;
+  phone: string;
+  hours: string;
+  mapQuery: string;
+  directionsUrl: string;
+}
+
 export interface ContactPageContent {
   heroTitle: string;
   heroSubtitle: string;
@@ -137,6 +148,13 @@ export interface ContactPageContent {
   areasHeading: string;
   areasNote: string;
   serviceAreasList: string[];
+  mapEnabled: boolean;
+  mapHeading: string;
+  mapSubtitle: string;
+  mapQuery: string;
+  mapEmbedUrl: string;
+  mapDirectionsUrl: string;
+  locations: ContactLocationItem[];
 }
 
 export interface BlogOverviewContent {
@@ -489,6 +507,25 @@ export const DEFAULT_CONTACT_CONTENT: ContactPageContent = {
     "Anna Nagar & T. Nagar",
     "Chennai Airport (MAA)",
     "Porur & Vanagaram",
+  ],
+  mapEnabled: true,
+  mapHeading: "Find Key2Drive Dispatch Hub & Service Locations",
+  mapSubtitle:
+    "Headquartered at New Perungalathur, Chennai with 24/7 doorstep acting driver dispatch across Chennai and Tamil Nadu. Load the interactive map below or open directions directly in Google Maps.",
+  mapQuery: "Saai Avenue, Sekar Nagar, New Perungalathur, Chennai 600063",
+  mapEmbedUrl: "",
+  mapDirectionsUrl: "",
+  locations: [
+    {
+      id: "loc-chennai-hq",
+      name: "Key2Drive Dispatch Headquarters",
+      address: "Saai Avenue, Sekar Nagar, New Perungalathur, Chennai - 600063",
+      city: "Chennai, Tamil Nadu",
+      phone: "+91 72001 32709",
+      hours: "24 Hours / 7 Days",
+      mapQuery: "Saai Avenue, Sekar Nagar, New Perungalathur, Chennai 600063",
+      directionsUrl: "",
+    },
   ],
 };
 

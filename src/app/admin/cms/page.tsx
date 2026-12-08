@@ -21,7 +21,9 @@ import {
   Trash2,
   Globe,
   RefreshCw,
+  MapPin,
 } from "lucide-react";
+import { buildGoogleMapsDirectionsUrl } from "@/lib/cms/mapUtils";
 import {
   AllSitePageContents,
   DEFAULT_SITE_CONTENT,
@@ -1138,53 +1140,357 @@ export default function AdminCmsPage() {
             {/* TAB 4: CONTACT PAGE CMS */}
             {/* ============================================================== */}
             {activeTab === "contact" && (
-              <SectionCard title="Contact Page Headline, Dispatch Photo & Locality Tags">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="md:col-span-2">
+              <div className="space-y-6">
+                <SectionCard title="Contact Page Headline, Dispatch Photo & Form">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="md:col-span-2">
+                      <Field
+                        label="Contact Page H1 Title"
+                        value={contents.contact.heroTitle}
+                        onChange={(v) => updateSection("contact", (p) => ({ ...p, heroTitle: v }))}
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <TextAreaField
+                        label="Contact Page Subtitle"
+                        rows={2}
+                        value={contents.contact.heroSubtitle}
+                        onChange={(v) => updateSection("contact", (p) => ({ ...p, heroSubtitle: v }))}
+                      />
+                    </div>
+                    <ImageUploaderField
+                      label="Left Panel Background Image"
+                      value={contents.contact.backgroundImage}
+                      onChange={(v) => updateSection("contact", (p) => ({ ...p, backgroundImage: v }))}
+                      uploading={uploadingField === "contact-bg"}
+                      onUpload={() =>
+                        triggerUpload("contact-bg", (url) =>
+                          updateSection("contact", (p) => ({ ...p, backgroundImage: url }))
+                        )
+                      }
+                    />
                     <Field
-                      label="Contact Page H1 Title"
-                      value={contents.contact.heroTitle}
-                      onChange={(v) => updateSection("contact", (p) => ({ ...p, heroTitle: v }))}
+                      label="Background Image Alt Text"
+                      value={contents.contact.backgroundImageAlt}
+                      onChange={(v) =>
+                        updateSection("contact", (p) => ({ ...p, backgroundImageAlt: v }))
+                      }
+                    />
+                    <Field
+                      label="Message Form Heading"
+                      value={contents.contact.formHeading}
+                      onChange={(v) => updateSection("contact", (p) => ({ ...p, formHeading: v }))}
+                    />
+                    <Field
+                      label="Bottom Helpline Note"
+                      value={contents.contact.bottomNotice}
+                      onChange={(v) => updateSection("contact", (p) => ({ ...p, bottomNotice: v }))}
                     />
                   </div>
-                  <div className="md:col-span-2">
-                    <TextAreaField
-                      label="Contact Page Subtitle"
-                      rows={2}
-                      value={contents.contact.heroSubtitle}
-                      onChange={(v) => updateSection("contact", (p) => ({ ...p, heroSubtitle: v }))}
+                </SectionCard>
+
+                {/* SEO-Friendly Interactive Map Settings */}
+                <SectionCard
+                  title="Contact Page Map & Google Maps Settings"
+                  action={
+                    <label className="inline-flex items-center gap-2 text-xs font-bold text-brand-navy cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={contents.contact.mapEnabled !== false}
+                        onChange={(e) =>
+                          updateSection("contact", (p) => ({
+                            ...p,
+                            mapEnabled: e.target.checked,
+                          }))
+                        }
+                        className="rounded border-slate-300 text-brand-orange focus:ring-brand-orange"
+                      />
+                      <span>Show Map &amp; Locations on /contact</span>
+                    </label>
+                  }
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="md:col-span-2">
+                      <Field
+                        label="Map Section H2 Heading"
+                        value={contents.contact.mapHeading}
+                        onChange={(v) => updateSection("contact", (p) => ({ ...p, mapHeading: v }))}
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <TextAreaField
+                        label="Map Section Subtitle"
+                        rows={2}
+                        value={contents.contact.mapSubtitle}
+                        onChange={(v) => updateSection("contact", (p) => ({ ...p, mapSubtitle: v }))}
+                      />
+                    </div>
+                    <div className="md:col-span-2">
+                      <Field
+                        label="Primary Map Location (Address, Landmark, or Latitude,Longitude)"
+                        value={contents.contact.mapQuery}
+                        onChange={(v) => updateSection("contact", (p) => ({ ...p, mapQuery: v }))}
+                      />
+                      {contents.contact.mapQuery && (
+                        <a
+                          href={buildGoogleMapsDirectionsUrl({
+                            directionsUrl: contents.contact.mapDirectionsUrl,
+                            mapQuery: contents.contact.mapQuery,
+                          })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-brand-orange hover:underline mt-1"
+                        >
+                          <MapPin className="w-3 h-3" />
+                          <span>Test Location in Google Maps</span>
+                          <ExternalLink className="w-3 h-3" />
+                        </a>
+                      )}
+                    </div>
+                    <div className="md:col-span-2">
+                      <TextAreaField
+                        label="Optional Custom Google Maps Embed URL (or paste <iframe> code)"
+                        rows={2}
+                        value={contents.contact.mapEmbedUrl}
+                        onChange={(v) => updateSection("contact", (p) => ({ ...p, mapEmbedUrl: v }))}
+                      />
+                      <p className="text-[11px] text-slate-500 mt-1">
+                        Leave blank to automatically generate the map embed from your Primary Map Location or selected Location card.
+                      </p>
+                    </div>
+                    <div className="md:col-span-2">
+                      <Field
+                        label="Optional Custom Google Maps Directions Link (for Open in Google Maps button)"
+                        value={contents.contact.mapDirectionsUrl}
+                        onChange={(v) =>
+                          updateSection("contact", (p) => ({ ...p, mapDirectionsUrl: v }))
+                        }
+                      />
+                    </div>
+                  </div>
+                </SectionCard>
+
+                {/* Dynamic Multi-Location Manager (Admin can add ANY location) */}
+                <SectionCard
+                  title="Dispatch Hubs & Branch Locations (Add Any Location)"
+                  action={
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateSection("contact", (p) => ({
+                          ...p,
+                          locations: [
+                            ...(p.locations || []),
+                            {
+                              id: `loc-${Date.now().toString(36)}`,
+                              name: "New Dispatch Hub",
+                              address: "",
+                              city: "Chennai, Tamil Nadu",
+                              phone: contents.global.phoneDisplay,
+                              hours: "24 Hours / 7 Days",
+                              mapQuery: "",
+                              directionsUrl: "",
+                            },
+                          ],
+                        }))
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-navy text-white text-xs font-bold hover:bg-slate-800"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-brand-orange" />
+                      <span>Add Location</span>
+                    </button>
+                  }
+                >
+                  <p className="text-xs text-slate-600">
+                    Every location listed here renders in server HTML, structured Schema (`Place`), and switches the interactive map on the Contact page when clicked.
+                  </p>
+                  <div className="space-y-4">
+                    {(contents.contact.locations || []).map((loc, idx) => (
+                      <div
+                        key={loc.id || idx}
+                        className="p-4 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-black text-brand-navy flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5 text-brand-orange" />
+                            <span>Location #{idx + 1}</span>
+                          </span>
+                          {(contents.contact.locations || []).length > 1 && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                updateSection("contact", (p) => ({
+                                  ...p,
+                                  locations: (p.locations || []).filter((_, i) => i !== idx),
+                                }))
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 text-[11px] font-bold"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                              <span>Remove</span>
+                            </button>
+                          )}
+                        </div>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <Field
+                            label="Location / Hub Name"
+                            value={loc.name}
+                            onChange={(v) =>
+                              updateSection("contact", (p) => ({
+                                ...p,
+                                locations: (p.locations || []).map((item, i) =>
+                                  i === idx ? { ...item, name: v } : item
+                                ),
+                              }))
+                            }
+                          />
+                          <Field
+                            label="City / Region"
+                            value={loc.city}
+                            onChange={(v) =>
+                              updateSection("contact", (p) => ({
+                                ...p,
+                                locations: (p.locations || []).map((item, i) =>
+                                  i === idx ? { ...item, city: v } : item
+                                ),
+                              }))
+                            }
+                          />
+                          <div className="md:col-span-2">
+                            <Field
+                              label="Full Street Address"
+                              value={loc.address}
+                              onChange={(v) =>
+                                updateSection("contact", (p) => ({
+                                  ...p,
+                                  locations: (p.locations || []).map((item, i) =>
+                                    i === idx ? { ...item, address: v } : item
+                                  ),
+                                }))
+                              }
+                            />
+                          </div>
+                          <Field
+                            label="Location Phone"
+                            value={loc.phone}
+                            onChange={(v) =>
+                              updateSection("contact", (p) => ({
+                                ...p,
+                                locations: (p.locations || []).map((item, i) =>
+                                  i === idx ? { ...item, phone: v } : item
+                                ),
+                              }))
+                            }
+                          />
+                          <Field
+                            label="Operating Hours"
+                            value={loc.hours}
+                            onChange={(v) =>
+                              updateSection("contact", (p) => ({
+                                ...p,
+                                locations: (p.locations || []).map((item, i) =>
+                                  i === idx ? { ...item, hours: v } : item
+                                ),
+                              }))
+                            }
+                          />
+                          <Field
+                            label="Map Query / Coordinates (e.g. Anna Nagar, Chennai or 13.0850,80.2101)"
+                            value={loc.mapQuery}
+                            onChange={(v) =>
+                              updateSection("contact", (p) => ({
+                                ...p,
+                                locations: (p.locations || []).map((item, i) =>
+                                  i === idx ? { ...item, mapQuery: v } : item
+                                ),
+                              }))
+                            }
+                          />
+                          <Field
+                            label="Optional Google Maps Link"
+                            value={loc.directionsUrl}
+                            onChange={(v) =>
+                              updateSection("contact", (p) => ({
+                                ...p,
+                                locations: (p.locations || []).map((item, i) =>
+                                  i === idx ? { ...item, directionsUrl: v } : item
+                                ),
+                              }))
+                            }
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+
+                {/* Service Coverage Locality Tags */}
+                <SectionCard
+                  title="Service Coverage Area Tags"
+                  action={
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateSection("contact", (p) => ({
+                          ...p,
+                          serviceAreasList: [...(p.serviceAreasList || []), "New Chennai Locality"],
+                        }))
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-brand-navy text-white text-xs font-bold hover:bg-slate-800"
+                    >
+                      <Plus className="w-3.5 h-3.5 text-brand-orange" />
+                      <span>Add Area Tag</span>
+                    </button>
+                  }
+                >
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <Field
+                      label="Coverage Box Heading"
+                      value={contents.contact.areasHeading}
+                      onChange={(v) => updateSection("contact", (p) => ({ ...p, areasHeading: v }))}
+                    />
+                    <Field
+                      label="Coverage Note"
+                      value={contents.contact.areasNote}
+                      onChange={(v) => updateSection("contact", (p) => ({ ...p, areasNote: v }))}
                     />
                   </div>
-                  <ImageUploaderField
-                    label="Left Panel Background Image"
-                    value={contents.contact.backgroundImage}
-                    onChange={(v) => updateSection("contact", (p) => ({ ...p, backgroundImage: v }))}
-                    uploading={uploadingField === "contact-bg"}
-                    onUpload={() =>
-                      triggerUpload("contact-bg", (url) =>
-                        updateSection("contact", (p) => ({ ...p, backgroundImage: url }))
-                      )
-                    }
-                  />
-                  <Field
-                    label="Background Image Alt Text"
-                    value={contents.contact.backgroundImageAlt}
-                    onChange={(v) =>
-                      updateSection("contact", (p) => ({ ...p, backgroundImageAlt: v }))
-                    }
-                  />
-                  <Field
-                    label="Message Form Heading"
-                    value={contents.contact.formHeading}
-                    onChange={(v) => updateSection("contact", (p) => ({ ...p, formHeading: v }))}
-                  />
-                  <Field
-                    label="Bottom Helpline Note"
-                    value={contents.contact.bottomNotice}
-                    onChange={(v) => updateSection("contact", (p) => ({ ...p, bottomNotice: v }))}
-                  />
-                </div>
-              </SectionCard>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {(contents.contact.serviceAreasList || []).map((area, idx) => (
+                      <div key={idx} className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={area}
+                          onChange={(e) =>
+                            updateSection("contact", (p) => ({
+                              ...p,
+                              serviceAreasList: (p.serviceAreasList || []).map((a, i) =>
+                                i === idx ? e.target.value : a
+                              ),
+                            }))
+                          }
+                          className="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-slate-50/70 focus:bg-white text-xs text-brand-navy"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateSection("contact", (p) => ({
+                              ...p,
+                              serviceAreasList: (p.serviceAreasList || []).filter(
+                                (_, i) => i !== idx
+                              ),
+                            }))
+                          }
+                          className="p-2 rounded-lg bg-red-50 text-red-600 hover:bg-red-100"
+                          aria-label={`Remove area ${area}`}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </SectionCard>
+              </div>
             )}
 
             {/* ============================================================== */}
