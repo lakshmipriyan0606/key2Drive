@@ -82,8 +82,12 @@ describe('Admin Mock Cleanup & Single-Record Deletion', () => {
     expect(adminRes.status).toBe(403);
   });
 
-  it('removes mock/test records and ::1 analytics while preserving real client records', async () => {
+  it('removes mock/test bookings and enquiries while preserving real clients and visitor analytics', async () => {
     const suffix = Date.now();
+    const visitorCountBeforeRows = await prisma.$queryRawUnsafe<Array<{ c: bigint | number }>>(
+      'SELECT COUNT(*) as c FROM analytics_visitors'
+    );
+    const visitorCountBefore = Number(visitorCountBeforeRows[0]?.c ?? 0);
 
     const mockBooking = await prisma.booking.create({
       data: {
@@ -144,6 +148,14 @@ describe('Admin Mock Cleanup & Single-Record Deletion', () => {
     expect(body.success).toBe(true);
     expect(body.summary.bookingsDeleted).toBeGreaterThanOrEqual(1);
     expect(body.summary.enquiriesDeleted).toBeGreaterThanOrEqual(1);
+    expect(body.summary.visitorsDeleted).toBe(0);
+    expect(body.summary.eventsDeleted).toBe(0);
+
+    // Visitor analytics rows must never be deleted by mock cleanup
+    const visitorCountAfterRows = await prisma.$queryRawUnsafe<Array<{ c: bigint | number }>>(
+      'SELECT COUNT(*) as c FROM analytics_visitors'
+    );
+    expect(Number(visitorCountAfterRows[0]?.c ?? 0)).toBe(visitorCountBefore);
 
     // Mock rows must be gone
     expect(await prisma.booking.findUnique({ where: { id: mockBooking.id } })).toBeNull();

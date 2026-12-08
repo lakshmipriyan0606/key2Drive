@@ -89,42 +89,11 @@ export async function cleanupMockRecords(): Promise<MockCleanupSummary> {
     }
   });
 
-  let eventsDeleted = 0;
-  let visitorsDeleted = 0;
-
-  try {
-    const mockVisitors = await prisma.$queryRawUnsafe<{ visitor_id: string }[]>(
-      `SELECT visitor_id FROM analytics_visitors WHERE ip_masked = '::1' OR visitor_id LIKE '%test%'`
-    );
-    const mockVisitorIds = mockVisitors.map((v) => v.visitor_id);
-
-    const evtRes1 = await prisma.$executeRawUnsafe(
-      `DELETE FROM analytics_events WHERE visitor_id LIKE '%test%'`
-    );
-    eventsDeleted += Number(evtRes1 || 0);
-
-    if (mockVisitorIds.length > 0) {
-      const placeholders = mockVisitorIds.map(() => "?").join(",");
-      const evtRes2 = await prisma.$executeRawUnsafe(
-        `DELETE FROM analytics_events WHERE visitor_id IN (${placeholders})`,
-        ...mockVisitorIds
-      );
-      eventsDeleted += Number(evtRes2 || 0);
-
-      const visRes = await prisma.$executeRawUnsafe(
-        `DELETE FROM analytics_visitors WHERE visitor_id IN (${placeholders})`,
-        ...mockVisitorIds
-      );
-      visitorsDeleted += Number(visRes || 0);
-    }
-  } catch {
-    // Analytics tables may not yet be initialized
-  }
-
+  // Visitor analytics (analytics_visitors & analytics_events) are preserved intact.
   return {
     bookingsDeleted,
     enquiriesDeleted,
-    visitorsDeleted,
-    eventsDeleted,
+    visitorsDeleted: 0,
+    eventsDeleted: 0,
   };
 }

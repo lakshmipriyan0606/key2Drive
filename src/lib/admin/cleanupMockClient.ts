@@ -13,7 +13,7 @@ export interface CleanupMockResponse {
  */
 export async function runMockDataCleanup(): Promise<CleanupMockResponse | null> {
   const confirmed = window.confirm(
-    "Remove known automated test/mock bookings, enquiries, and localhost dev analytics? Real client records will be preserved."
+    "Remove known automated test/mock bookings and enquiries? Real client records and all visitor analytics will be preserved."
   );
   if (!confirmed) return null;
 

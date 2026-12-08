@@ -10,11 +10,7 @@ export async function POST(request: Request) {
     if (auth.error) return auth.error;
 
     const summary = await cleanupMockRecords();
-    const totalRemoved =
-      summary.bookingsDeleted +
-      summary.enquiriesDeleted +
-      summary.visitorsDeleted +
-      summary.eventsDeleted;
+    const totalRemoved = summary.bookingsDeleted + summary.enquiriesDeleted;
 
     return NextResponse.json(
       {
@@ -23,8 +19,8 @@ export async function POST(request: Request) {
         totalRemoved,
         message:
           totalRemoved > 0
-            ? `Removed ${summary.bookingsDeleted} mock bookings, ${summary.enquiriesDeleted} mock enquiries, and ${summary.eventsDeleted} test analytics events.`
-            : "No mock/test records found. All records are clean.",
+            ? `Removed ${summary.bookingsDeleted} mock bookings and ${summary.enquiriesDeleted} mock enquiries. Visitor data preserved.`
+            : "No mock/test bookings or enquiries found. All real records and visitor data are intact.",
       },
       { status: 200 }
     );
