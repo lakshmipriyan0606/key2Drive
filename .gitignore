@@ -33,6 +33,7 @@ next-env.d.ts
 # SQLite ephemeral WAL and shared memory files
 *.db-shm
 *.db-wal
+prisma/test.db*
 
 # User uploads (preserve .gitkeep, ignore uploaded images)
 /public/images/uploads/*

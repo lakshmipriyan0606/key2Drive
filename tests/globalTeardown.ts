@@ -1,24 +1,16 @@
+import fs from 'fs';
+import path from 'path';
+
 export default async function globalTeardown() {
-  try {
-    const { PrismaClient } = await import('@prisma/client');
-    const prisma = new PrismaClient();
-    await prisma.adminNote.deleteMany({});
-    await prisma.bookingStatusHistory.deleteMany({});
-    await prisma.booking.deleteMany({});
-    await prisma.enquiry.deleteMany({});
+  const testDb = path.resolve(process.cwd(), 'prisma', 'test.db');
+  for (const suffix of ['', '-wal', '-shm', '-journal']) {
+    const target = `${testDb}${suffix}`;
     try {
-      await prisma.$executeRawUnsafe(`DELETE FROM analytics_events WHERE visitor_id LIKE '%test%'`);
-      await prisma.$executeRawUnsafe(`DELETE FROM analytics_visitors WHERE visitor_id LIKE '%test%'`);
+      if (fs.existsSync(target)) {
+        fs.rmSync(target, { force: true });
+      }
     } catch {
-      // ignore
+      // ignore locked file cleanup on Windows
     }
-    try {
-      await prisma.$queryRawUnsafe('PRAGMA wal_checkpoint(TRUNCATE)');
-    } catch {
-      // ignore
-    }
-    await prisma.$disconnect();
-  } catch {
-    // ignore
   }
 }

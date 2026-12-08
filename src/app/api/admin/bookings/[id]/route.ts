@@ -66,3 +66,47 @@ export async function GET(
     );
   }
 }
+
+export async function DELETE(
+  request: Request,
+  props: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getAdminSession(request);
+    if (!session) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { id } = await props.params;
+    const trimmed = (id || '').trim();
+    if (!trimmed) {
+      return NextResponse.json({ success: false, error: 'Booking identifier is required.' }, { status: 400 });
+    }
+
+    const existing = await prisma.booking.findFirst({
+      where: { OR: [{ id: trimmed }, { reference: trimmed.toUpperCase() }] },
+      select: { id: true, reference: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ success: false, error: `Booking '${id}' not found.` }, { status: 404 });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.adminNote.deleteMany({ where: { bookingId: existing.id } });
+      await tx.bookingStatusHistory.deleteMany({ where: { bookingId: existing.id } });
+      await tx.booking.delete({ where: { id: existing.id } });
+    });
+
+    return NextResponse.json(
+      { success: true, deleted: true, id: existing.id, message: `Booking ${existing.reference} deleted.` },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error('Error deleting booking:', error);
+    return NextResponse.json(
+      { success: false, error: 'Internal server error deleting booking.' },
+      { status: 500 }
+    );
+  }
+}

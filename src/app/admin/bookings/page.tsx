@@ -21,11 +21,13 @@ import {
   RefreshCw,
   ChevronLeft,
   ChevronRight,
+  Trash2,
 } from "lucide-react";
 import ButtonMotion from "@/components/ui/ButtonMotion";
 import CustomSelect, { CustomSelectOption } from "@/components/ui/CustomSelect";
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import { useAdminRole } from "../AdminLayoutClient";
+import { runMockDataCleanup } from "@/lib/admin/cleanupMockClient";
 
 interface Booking {
   id: string;
@@ -74,11 +76,13 @@ const statusOptions: CustomSelectOption[] = [
 ];
 
 export default function AdminBookingsPage() {
-  const { isReadOnly } = useAdminRole();
+  const { isReadOnly, isSuperAdmin } = useAdminRole();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [total, setTotal] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [cleaningMock, setCleaningMock] = useState<boolean>(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Filters
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -123,6 +127,40 @@ export default function AdminBookingsPage() {
   useEffect(() => {
     fetchBookings();
   }, [fetchBookings]);
+
+  const handleCleanupMock = async () => {
+    setCleaningMock(true);
+    try {
+      const result = await runMockDataCleanup();
+      if (result) {
+        setSelectedBooking(null);
+        await fetchBookings();
+      }
+    } finally {
+      setCleaningMock(false);
+    }
+  };
+
+  const handleDeleteBooking = async (id: string, ref: string) => {
+    if (!window.confirm(`Delete booking ${ref}? This cannot be undone.`)) return;
+    setDeletingId(id);
+    try {
+      const res = await fetch(`/api/admin/bookings/${id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to delete booking");
+      }
+      toast.success(`Deleted booking ${ref}`);
+      if (selectedBooking?.id === id) {
+        setSelectedBooking(null);
+      }
+      await fetchBookings();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete booking");
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   // Open detailed drawer and fetch full booking details including notes
   const handleInspect = async (idOrRef: string) => {
@@ -269,16 +307,31 @@ export default function AdminBookingsPage() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={fetchBookings}
-          disabled={refreshing}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-brand-border text-brand-navy text-xs font-semibold hover:bg-gray-50 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
-          aria-label="Refresh bookings list"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />
-          <span>Refresh</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isSuperAdmin && (
+            <button
+              type="button"
+              onClick={handleCleanupMock}
+              disabled={cleaningMock || refreshing}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold hover:bg-red-100 shadow-sm disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              aria-label="Remove automated mock and test data"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{cleaningMock ? "Cleaning..." : "Remove Mock Data"}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={fetchBookings}
+            disabled={refreshing}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-brand-border text-brand-navy text-xs font-semibold hover:bg-gray-50 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+            aria-label="Refresh bookings list"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
       {/* Top Filter and Search Bar matching Reference Design */}
@@ -376,15 +429,29 @@ export default function AdminBookingsPage() {
                       {getStatusBadge(b.status)}
                     </td>
 
-                    {/* Action View Button */}
+                    {/* Action Buttons */}
                     <td className="px-5 py-3.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => handleInspect(b.id)}
-                        className="px-3 py-1 rounded-lg border border-brand-border text-brand-navy text-xs font-bold hover:bg-gray-50 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-orange"
-                      >
-                        View
-                      </button>
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleInspect(b.id)}
+                          className="px-3 py-1 rounded-lg border border-brand-border text-brand-navy text-xs font-bold hover:bg-gray-50 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-orange"
+                        >
+                          View
+                        </button>
+                        {!isReadOnly && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteBooking(b.id, b.reference)}
+                            disabled={deletingId === b.id}
+                            aria-label={`Delete booking ${b.reference}`}
+                            title="Delete booking"
+                            className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-red-500"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

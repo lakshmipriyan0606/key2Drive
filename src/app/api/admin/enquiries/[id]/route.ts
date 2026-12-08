@@ -91,3 +91,46 @@ export async function PATCH(
     );
   }
 }
+
+export async function DELETE(
+  request: Request,
+  props: { params: Promise<{ id: string }> }
+) {
+  try {
+    const session = await getAdminSession(request);
+    if (!session) {
+      return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { id } = await props.params;
+    const trimmed = (id || '').trim();
+    if (!trimmed) {
+      return NextResponse.json({ success: false, error: 'Enquiry ID is required.' }, { status: 400 });
+    }
+
+    const existing = await prisma.enquiry.findUnique({
+      where: { id: trimmed },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      return NextResponse.json({ success: false, error: `Enquiry '${id}' not found.` }, { status: 404 });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.adminNote.deleteMany({ where: { enquiryId: existing.id } });
+      await tx.enquiry.delete({ where: { id: existing.id } });
+    });
+
+    return NextResponse.json(
+      { success: true, deleted: true, id: existing.id, message: 'Enquiry deleted successfully.' },
+      { status: 200 }
+    );
+  } catch (error) {
+    console.error('Error deleting enquiry:', error);
+    return NextResponse.json(
+      { success: false, error: 'Internal server error deleting enquiry.' },
+      { status: 500 }
+    );
+  }
+}

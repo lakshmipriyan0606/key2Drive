@@ -13,9 +13,11 @@ import {
   X,
   ChevronLeft,
   ChevronRight,
+  Trash2,
 } from "lucide-react";
 import ButtonMotion from "@/components/ui/ButtonMotion";
 import { useAdminRole } from "../AdminLayoutClient";
+import { runMockDataCleanup } from "@/lib/admin/cleanupMockClient";
 
 interface Enquiry {
   id: string;
@@ -37,11 +39,13 @@ interface Enquiry {
 }
 
 export default function AdminEnquiriesPage() {
-  const { isReadOnly } = useAdminRole();
+  const { isReadOnly, isSuperAdmin } = useAdminRole();
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [total, setTotal] = useState<number>(0);
   const [loading, setLoading] = useState<boolean>(true);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [cleaningMock, setCleaningMock] = useState<boolean>(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   // Filters & Pagination
   const [searchTerm, setSearchTerm] = useState<string>("");
@@ -81,6 +85,40 @@ export default function AdminEnquiriesPage() {
   useEffect(() => {
     fetchEnquiries();
   }, [fetchEnquiries]);
+
+  const handleCleanupMock = async () => {
+    setCleaningMock(true);
+    try {
+      const result = await runMockDataCleanup();
+      if (result) {
+        setSelectedEnquiry(null);
+        await fetchEnquiries();
+      }
+    } finally {
+      setCleaningMock(false);
+    }
+  };
+
+  const handleDeleteEnquiry = async (id: string, name: string) => {
+    if (!window.confirm(`Delete enquiry from ${name}? This cannot be undone.`)) return;
+    setDeletingId(id);
+    try {
+      const res = await fetch(`/api/admin/enquiries/${id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        throw new Error(data.error || "Failed to delete enquiry");
+      }
+      toast.success(`Deleted enquiry from ${name}`);
+      if (selectedEnquiry?.id === id) {
+        setSelectedEnquiry(null);
+      }
+      await fetchEnquiries();
+    } catch (err: any) {
+      toast.error(err.message || "Failed to delete enquiry");
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   // Toggle Resolved status
   const handleToggleResolve = async (enquiry: Enquiry) => {
@@ -174,15 +212,30 @@ export default function AdminEnquiriesPage() {
           </p>
         </div>
 
-        <button
-          onClick={fetchEnquiries}
-          disabled={refreshing}
-          aria-label="Refresh customer enquiries"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-brand-border text-brand-navy text-xs font-semibold hover:bg-gray-50 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />
-          <span>Refresh</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {isSuperAdmin && (
+            <button
+              type="button"
+              onClick={handleCleanupMock}
+              disabled={cleaningMock || refreshing}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold hover:bg-red-100 shadow-sm disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+              aria-label="Remove automated mock and test data"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{cleaningMock ? "Cleaning..." : "Remove Mock Data"}</span>
+            </button>
+          )}
+
+          <button
+            onClick={fetchEnquiries}
+            disabled={refreshing}
+            aria-label="Refresh customer enquiries"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-brand-border text-brand-navy text-xs font-semibold hover:bg-gray-50 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} aria-hidden="true" />
+            <span>Refresh</span>
+          </button>
+        </div>
       </div>
 
       {/* Top Search Action Bar matching Reference Design */}
@@ -248,16 +301,30 @@ export default function AdminEnquiriesPage() {
                       {getStatusBadge(e.status, e.isResolved)}
                     </td>
 
-                    {/* Action View Button */}
+                    {/* Action Buttons */}
                     <td className="px-5 py-3.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedEnquiry(e)}
-                        aria-label={`View enquiry from ${e.name}`}
-                        className="px-3 py-1 rounded-lg border border-brand-border text-brand-navy text-xs font-bold hover:bg-gray-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
-                      >
-                        View
-                      </button>
+                      <div className="inline-flex items-center justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedEnquiry(e)}
+                          aria-label={`View enquiry from ${e.name}`}
+                          className="px-3 py-1 rounded-lg border border-brand-border text-brand-navy text-xs font-bold hover:bg-gray-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-orange"
+                        >
+                          View
+                        </button>
+                        {!isReadOnly && (
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteEnquiry(e.id, e.name)}
+                            disabled={deletingId === e.id}
+                            aria-label={`Delete enquiry from ${e.name}`}
+                            title="Delete enquiry"
+                            className="p-1.5 rounded-lg border border-red-200 text-red-600 hover:bg-red-50 transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          </button>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}

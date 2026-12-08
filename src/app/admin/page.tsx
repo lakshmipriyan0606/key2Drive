@@ -26,8 +26,11 @@ import {
   Search,
   CheckCircle2,
   Phone,
+  Trash2,
 } from "lucide-react";
 import CustomSelect, { CustomSelectOption } from "@/components/ui/CustomSelect";
+import { useAdminRole } from "./AdminLayoutClient";
+import { runMockDataCleanup } from "@/lib/admin/cleanupMockClient";
 import {
   TrafficComboChart,
   LeadChannelsChart,
@@ -215,9 +218,11 @@ function getReadableVisitorId(visitorId: string, firstSeenAt?: string, displayId
 }
 
 export default function AdminOverviewPage() {
+  const { isSuperAdmin } = useAdminRole();
   const [metrics, setMetrics] = useState<MetricsData | null>(null);
   const [analytics, setAnalytics] = useState<AnalyticsStats | null>(null);
   const [refreshing, setRefreshing] = useState<boolean>(false);
+  const [cleaningMock, setCleaningMock] = useState<boolean>(false);
   const [autoRefresh, setAutoRefresh] = useState<boolean>(true);
   const [timeRange, setTimeRange] = useState<string>("7d");
 
@@ -287,6 +292,18 @@ export default function AdminOverviewPage() {
   useEffect(() => {
     fetchData(false, timeRange);
   }, [timeRange, fetchData]);
+
+  const handleCleanupMock = async () => {
+    setCleaningMock(true);
+    try {
+      const result = await runMockDataCleanup();
+      if (result) {
+        await fetchData(false, timeRange);
+      }
+    } finally {
+      setCleaningMock(false);
+    }
+  };
 
   // Auto-refresh every 15s
   useEffect(() => {
@@ -568,6 +585,20 @@ export default function AdminOverviewPage() {
             <Radio className={`w-3.5 h-3.5 ${autoRefresh ? "animate-pulse text-emerald-600" : ""}`} />
             <span>{autoRefresh ? "Auto Live" : "Paused"}</span>
           </button>
+
+          {isSuperAdmin && (
+            <button
+              type="button"
+              onClick={handleCleanupMock}
+              disabled={cleaningMock || refreshing}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold hover:bg-red-100 transition-colors disabled:opacity-50"
+              title="Remove known automated mock/test records"
+              aria-label="Remove automated mock and test data"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>{cleaningMock ? "Cleaning..." : "Remove Mock Data"}</span>
+            </button>
+          )}
 
           <button
             type="button"

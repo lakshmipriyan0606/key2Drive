@@ -7,8 +7,12 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'node',
+    globalSetup: ['./tests/globalSetup.ts'],
     setupFiles: ['./tests/setup.ts'],
     globalTeardown: ['./tests/globalTeardown.ts'],
+    env: {
+      DATABASE_URL: 'file:./test.db',
+    },
     alias: {
       '@': path.resolve(import.meta.dirname, './src'),
     },
