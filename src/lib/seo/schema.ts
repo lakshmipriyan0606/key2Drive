@@ -73,9 +73,11 @@ export function getLocalBusinessSchema(includeContext = true) {
     },
     geo: {
       "@type": "GeoCoordinates",
-      latitude: 12.9056,
-      longitude: 80.0844,
+      latitude: 12.905399,
+      longitude: 80.0841896,
     },
+    hasMap:
+      "https://www.google.com/maps/place/Key2Drive+-+Acting+Driver+services+-+Chennai,+Tamilnadu/@12.905399,80.0841896,17z/data=!3m1!4b1!4m6!3m5!1s0x3a52f59bde9a9ae1:0x5a4276cbfa7a26f3!8m2!3d12.905399!4d80.0841896!16s%2Fg%2F11z_67d42c",
     openingHoursSpecification: [
       {
         "@type": "OpeningHoursSpecification",

@@ -241,5 +241,11 @@ describe('Dynamic Page Content & Global Brand CMS Integration Suite', () => {
     expect(buildGoogleMapsDirectionsUrl({ mapQuery: 'Tambaram, Chennai' })).toContain(
       'https://www.google.com/maps/search/?api=1&query=Tambaram%2C%20Chennai'
     );
+    expect(
+      buildGoogleMapsEmbedUrl({
+        mapQuery:
+          'https://www.google.com/maps/place/Key2Drive+-+Acting+Driver+services+-+Chennai,+Tamilnadu/@12.905399,80.0841896,17z/data=!3m1!4b1!4m6!3m5!1s0x3a52f59bde9a9ae1:0x5a4276cbfa7a26f3!8m2!3d12.905399!4d80.0841896!16s%2Fg%2F11z_67d42c',
+      })
+    ).toContain('q=12.905399%2C80.0841896');
   });
 });

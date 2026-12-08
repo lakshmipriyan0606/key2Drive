@@ -512,19 +512,21 @@ export const DEFAULT_CONTACT_CONTENT: ContactPageContent = {
   mapHeading: "Find Key2Drive Dispatch Hub & Service Locations",
   mapSubtitle:
     "Headquartered at New Perungalathur, Chennai with 24/7 doorstep acting driver dispatch across Chennai and Tamil Nadu. Load the interactive map below or open directions directly in Google Maps.",
-  mapQuery: "Saai Avenue, Sekar Nagar, New Perungalathur, Chennai 600063",
+  mapQuery: "12.905399,80.0841896",
   mapEmbedUrl: "",
-  mapDirectionsUrl: "",
+  mapDirectionsUrl:
+    "https://www.google.com/maps/place/Key2Drive+-+Acting+Driver+services+-+Chennai,+Tamilnadu/@12.905399,80.0841896,17z/data=!3m1!4b1!4m6!3m5!1s0x3a52f59bde9a9ae1:0x5a4276cbfa7a26f3!8m2!3d12.905399!4d80.0841896!16s%2Fg%2F11z_67d42c",
   locations: [
     {
       id: "loc-chennai-hq",
-      name: "Key2Drive Dispatch Headquarters",
+      name: "Key2Drive - Acting Driver Services (Chennai HQ)",
       address: "Saai Avenue, Sekar Nagar, New Perungalathur, Chennai - 600063",
       city: "Chennai, Tamil Nadu",
       phone: "+91 72001 32709",
       hours: "24 Hours / 7 Days",
-      mapQuery: "Saai Avenue, Sekar Nagar, New Perungalathur, Chennai 600063",
-      directionsUrl: "",
+      mapQuery: "12.905399,80.0841896",
+      directionsUrl:
+        "https://www.google.com/maps/place/Key2Drive+-+Acting+Driver+services+-+Chennai,+Tamilnadu/@12.905399,80.0841896,17z/data=!3m1!4b1!4m6!3m5!1s0x3a52f59bde9a9ae1:0x5a4276cbfa7a26f3!8m2!3d12.905399!4d80.0841896!16s%2Fg%2F11z_67d42c",
     },
   ],
 };
