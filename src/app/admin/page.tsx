@@ -305,12 +305,13 @@ export default function AdminOverviewPage() {
     }
   };
 
-  // Auto-refresh every 15s
+  // Auto-refresh every 60s when tab is active
   useEffect(() => {
     if (!autoRefresh) return;
     const interval = setInterval(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
       fetchData(true, timeRange);
-    }, 15000);
+    }, 60000);
     return () => clearInterval(interval);
   }, [autoRefresh, timeRange, fetchData]);
 
@@ -574,7 +575,7 @@ export default function AdminOverviewPage() {
             onClick={() => {
               const next = !autoRefresh;
               setAutoRefresh(next);
-              toast.info(next ? "Live auto-refresh enabled (15s)" : "Auto-refresh paused");
+              toast.info(next ? "Live auto-refresh enabled (60s)" : "Auto-refresh paused");
             }}
             className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs font-bold transition-colors ${
               autoRefresh

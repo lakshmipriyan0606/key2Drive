@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, afterAll } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach, afterAll, vi } from 'vitest';
 import {
   setRedisBackendForTests,
   redisGetJson,
@@ -6,6 +6,12 @@ import {
   redisDeleteByPrefix,
   type RedisBackend,
 } from '@/lib/redis';
+import {
+  cachedQuery,
+  clearL1Cache,
+  invalidateCacheScope,
+  setCacheEnabledForTests,
+} from '@/lib/cache';
 import { checkRateLimitAsync } from '@/lib/rateLimit';
 import {
   getPageContent,
@@ -74,10 +80,12 @@ describe('Redis Cache & Distributed Rate Limiter Integration Suite', () => {
   });
 
   afterEach(() => {
+    setCacheEnabledForTests(undefined);
     setRedisBackendForTests(undefined);
   });
 
   afterAll(async () => {
+    setCacheEnabledForTests(undefined);
     setRedisBackendForTests(undefined);
     if (originalHome) {
       await updatePageContent('home', originalHome);
@@ -128,21 +136,25 @@ describe('Redis Cache & Distributed Rate Limiter Integration Suite', () => {
     expect(fallbackResult.remaining).toBe(1);
   });
 
-  it('populates and immediately invalidates Redis caches on CMS, Blog, and SEO writes/deletes', async () => {
+  it('populates and immediately refreshes/invalidates only affected Redis keys on CMS, Blog, and SEO writes', async () => {
     const { backend, kv } = createMemoryRedisBackend();
+    setCacheEnabledForTests(true);
     setRedisBackendForTests(backend);
 
-    // 1. CMS read populates cache; updatePageContent invalidates immediately
+    // 1. CMS read populates cache; updatePageContent refreshes home immediately while leaving about cached
     const homeBefore = await getPageContent('home');
+    await getPageContent('about');
     expect(kv.has('k2d:cms:page:home')).toBe(true);
+    expect(kv.has('k2d:cms:page:about')).toBe(true);
     expect(homeBefore.heroTitleLine1.length).toBeGreaterThan(0);
 
+    const aboutRawBefore = kv.get('k2d:cms:page:about');
     await updatePageContent('home', { heroTitleLine1: 'Redis Synced Title' });
-    expect(kv.has('k2d:cms:page:home')).toBe(false);
+    expect(JSON.parse(kv.get('k2d:cms:page:home')!).heroTitleLine1).toBe('Redis Synced Title');
+    expect(kv.get('k2d:cms:page:about')).toBe(aboutRawBefore);
 
     const homeAfter = await getPageContent('home');
     expect(homeAfter.heroTitleLine1).toBe('Redis Synced Title');
-    expect(kv.has('k2d:cms:page:home')).toBe(true);
 
     // 2. Blogs read populates cache; deleteBlogPost clears published & slug keys
     const created = await createBlogPost({
@@ -178,5 +190,41 @@ describe('Redis Cache & Distributed Rate Limiter Integration Suite', () => {
     expect(await redisGetJson<{ ok: boolean }>('k2d:custom:a')).toEqual({ ok: true });
     await redisDeleteByPrefix('k2d:custom:');
     expect(await redisGetJson('k2d:custom:a')).toBeNull();
+  });
+
+  it('uses versioned L1 cache when Redis is off and invalidates only the updated scope', async () => {
+    setCacheEnabledForTests(true);
+    setRedisBackendForTests(null);
+    clearL1Cache();
+
+    const homeLoader = vi
+      .fn()
+      .mockResolvedValueOnce({ title: 'Initial Home' })
+      .mockResolvedValueOnce({ title: 'Updated Home' });
+    const aboutLoader = vi.fn().mockResolvedValue({ title: 'About Stable' });
+
+    const h1 = await cachedQuery({ cacheKey: 'k2d:test:home', scope: 'test:home', loader: homeLoader });
+    const h2 = await cachedQuery({ cacheKey: 'k2d:test:home', scope: 'test:home', loader: homeLoader });
+    const a1 = await cachedQuery({ cacheKey: 'k2d:test:about', scope: 'test:about', loader: aboutLoader });
+    const a2 = await cachedQuery({ cacheKey: 'k2d:test:about', scope: 'test:about', loader: aboutLoader });
+
+    expect(h1).toEqual({ title: 'Initial Home' });
+    expect(h2).toEqual({ title: 'Initial Home' });
+    expect(a1).toEqual({ title: 'About Stable' });
+    expect(a2).toEqual({ title: 'About Stable' });
+    expect(homeLoader).toHaveBeenCalledTimes(1);
+    expect(aboutLoader).toHaveBeenCalledTimes(1);
+
+    // Update ONLY 'test:home' scope
+    await invalidateCacheScope({ scope: 'test:home', keys: ['k2d:test:home'] });
+
+    const h3 = await cachedQuery({ cacheKey: 'k2d:test:home', scope: 'test:home', loader: homeLoader });
+    const a3 = await cachedQuery({ cacheKey: 'k2d:test:about', scope: 'test:about', loader: aboutLoader });
+
+    expect(h3).toEqual({ title: 'Updated Home' });
+    expect(a3).toEqual({ title: 'About Stable' });
+    expect(homeLoader).toHaveBeenCalledTimes(2);
+    // Unaffected 'test:about' scope stayed cached with 0 extra DB calls
+    expect(aboutLoader).toHaveBeenCalledTimes(1);
   });
 });

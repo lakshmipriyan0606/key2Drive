@@ -8,18 +8,67 @@ import {
   SitePageKey,
 } from "./pageContentDefaults";
 
-/**
- * Fetches the latest CMS payload for a given page key from the no-store public
- * endpoint, ignoring transient network or test-environment errors.
- */
-async function fetchLatestCmsPayload(pageKey: SitePageKey) {
-  if (typeof window === "undefined" || typeof fetch !== "function") return null;
-  const res = await fetch(`/api/cms/content?page=${pageKey}&t=${Date.now()}`, {
-    cache: "no-store",
+interface CachedEntry {
+  data: { content?: unknown; global?: GlobalBrandContent } | null;
+  fetchedAt: number;
+}
+
+const CLIENT_DEDUPE_MS = 5000;
+const inFlightRequests = new Map<string, Promise<CachedEntry["data"]>>();
+const recentPayloads = new Map<SitePageKey, CachedEntry>();
+const globalSubscribers = new Set<(g: GlobalBrandContent) => void>();
+
+function publishGlobalUpdate(nextGlobal?: GlobalBrandContent) {
+  if (!nextGlobal) return;
+  recentPayloads.set("global", {
+    data: { content: nextGlobal },
+    fetchedAt: Date.now(),
   });
-  if (!res || !res.ok) return null;
-  const data = await res.json();
-  return data?.success ? data : null;
+  for (const listener of globalSubscribers) {
+    listener(nextGlobal);
+  }
+}
+
+/**
+ * Deduplicates concurrent and back-to-back CMS fetches across Header, Footer,
+ * FloatingContactBar, and page components within a short client window.
+ */
+async function fetchLatestCmsPayload(pageKey: SitePageKey): Promise<CachedEntry["data"]> {
+  if (typeof window === "undefined" || typeof fetch !== "function") return null;
+
+  const cached = recentPayloads.get(pageKey);
+  if (cached && Date.now() - cached.fetchedAt < CLIENT_DEDUPE_MS) {
+    return cached.data;
+  }
+
+  const existing = inFlightRequests.get(pageKey);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    try {
+      const res = await fetch(`/api/cms/content?page=${pageKey}&t=${Date.now()}`, {
+        cache: "no-store",
+      });
+      if (!res || !res.ok) return null;
+      const json = await res.json();
+      if (!json?.success) return null;
+      const payload = { content: json.content, global: json.global };
+      recentPayloads.set(pageKey, { data: payload, fetchedAt: Date.now() });
+      if (pageKey === "global" && json.content) {
+        publishGlobalUpdate(json.content as GlobalBrandContent);
+      } else if (json.global) {
+        publishGlobalUpdate(json.global as GlobalBrandContent);
+      }
+      return payload;
+    } catch {
+      return null;
+    } finally {
+      inFlightRequests.delete(pageKey);
+    }
+  })();
+
+  inFlightRequests.set(pageKey, promise);
+  return promise;
 }
 
 /**
@@ -46,17 +95,17 @@ export function useLiveCmsContent<K extends Exclude<SitePageKey, "global">>(
     let active = true;
 
     const sync = async () => {
-      try {
-        const data = await fetchLatestCmsPayload(pageKey);
-        if (!active || !data) return;
-        if (data.content) setContent(data.content);
-        if (data.global) setGlobalContent(data.global);
-      } catch {
-        // Retain SSR content on transient failure or JSDOM unit tests
-      }
+      const data = await fetchLatestCmsPayload(pageKey);
+      if (!active || !data) return;
+      if (data.content) setContent(data.content as AllSitePageContents[K]);
+      if (data.global) setGlobalContent(data.global);
     };
 
-    sync();
+    // Skip immediate re-fetch right after initial SSR document load (<5s),
+    // but sync cleanly on subsequent client-side navigations.
+    if (typeof performance === "undefined" || performance.now() > CLIENT_DEDUPE_MS) {
+      sync();
+    }
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === "hidden") return;
@@ -90,18 +139,20 @@ export function useLiveGlobalContent(
 
   useEffect(() => {
     let active = true;
+    const onUpdate = (nextGlobal: GlobalBrandContent) => {
+      if (active) setGlobalContent(nextGlobal);
+    };
+    globalSubscribers.add(onUpdate);
 
     const sync = async () => {
-      try {
-        const data = await fetchLatestCmsPayload("global");
-        if (!active || !data?.content) return;
-        setGlobalContent(data.content);
-      } catch {
-        // Retain SSR globalContent on transient failure or unit tests
-      }
+      const data = await fetchLatestCmsPayload("global");
+      if (!active || !data?.content) return;
+      setGlobalContent(data.content as GlobalBrandContent);
     };
 
-    sync();
+    if (typeof performance === "undefined" || performance.now() > CLIENT_DEDUPE_MS) {
+      sync();
+    }
 
     const handleVisibilityOrFocus = () => {
       if (document.visibilityState === "hidden") return;
@@ -112,6 +163,7 @@ export function useLiveGlobalContent(
     document.addEventListener("visibilitychange", handleVisibilityOrFocus);
     return () => {
       active = false;
+      globalSubscribers.delete(onUpdate);
       window.removeEventListener("focus", handleVisibilityOrFocus);
       document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
     };

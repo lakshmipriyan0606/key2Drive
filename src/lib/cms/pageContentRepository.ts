@@ -1,5 +1,5 @@
 import prisma, { ensureCloudDbReady } from "@/lib/db";
-import { redisDelete, redisGetOrSet } from "@/lib/redis";
+import { cachedQuery, refreshCacheEntry } from "@/lib/cache";
 import {
   AllSitePageContents,
   DEFAULT_GLOBAL_CONTENT,
@@ -88,30 +88,34 @@ export async function ensurePageContentTable(): Promise<void> {
   tableInitialized = true;
 }
 
-const CMS_CACHE_TTL_SECONDS = 300;
 const cmsCacheKey = (pageKey: SitePageKey) => `k2d:cms:page:${pageKey}`;
+const cmsScopeKey = (pageKey: SitePageKey) => `cms:${pageKey}`;
 
 export async function getPageContent<K extends SitePageKey>(
   pageKey: K
 ): Promise<AllSitePageContents[K]> {
-  return redisGetOrSet(cmsCacheKey(pageKey), CMS_CACHE_TTL_SECONDS, async () => {
-    try {
-      await ensurePageContentTable();
-      const rows = await prisma.$queryRawUnsafe<PageContentRow[]>(
-        `SELECT page_key, content_json, updated_at FROM site_page_contents WHERE page_key = ? LIMIT 1`,
-        pageKey
-      );
+  return cachedQuery({
+    cacheKey: cmsCacheKey(pageKey),
+    scope: cmsScopeKey(pageKey),
+    loader: async () => {
+      try {
+        await ensurePageContentTable();
+        const rows = await prisma.$queryRawUnsafe<PageContentRow[]>(
+          `SELECT page_key, content_json, updated_at FROM site_page_contents WHERE page_key = ? LIMIT 1`,
+          pageKey
+        );
 
-      if (!rows || rows.length === 0) {
+        if (!rows || rows.length === 0) {
+          return structuredClone(DEFAULT_SITE_CONTENT[pageKey]);
+        }
+
+        const parsed = JSON.parse(rows[0].content_json);
+        return mergePagePayload(DEFAULT_SITE_CONTENT[pageKey], parsed);
+      } catch (error) {
+        console.warn(`[CMS] Falling back to defaults for pageKey=${pageKey}:`, error);
         return structuredClone(DEFAULT_SITE_CONTENT[pageKey]);
       }
-
-      const parsed = JSON.parse(rows[0].content_json);
-      return mergePagePayload(DEFAULT_SITE_CONTENT[pageKey], parsed);
-    } catch (error) {
-      console.warn(`[CMS] Falling back to defaults for pageKey=${pageKey}:`, error);
-      return structuredClone(DEFAULT_SITE_CONTENT[pageKey]);
-    }
+    },
   });
 }
 
@@ -180,7 +184,11 @@ export async function updatePageContent<K extends SitePageKey>(
     now
   );
 
-  await redisDelete(cmsCacheKey(pageKey));
+  await refreshCacheEntry({
+    cacheKey: cmsCacheKey(pageKey),
+    scope: cmsScopeKey(pageKey),
+    value: merged,
+  });
 
   return merged;
 }
@@ -203,7 +211,11 @@ export async function resetPageContent<K extends SitePageKey>(
     now
   );
 
-  await redisDelete(cmsCacheKey(pageKey));
+  await refreshCacheEntry({
+    cacheKey: cmsCacheKey(pageKey),
+    scope: cmsScopeKey(pageKey),
+    value: fresh,
+  });
 
   return fresh;
 }

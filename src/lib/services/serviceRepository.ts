@@ -1,5 +1,5 @@
 import prisma, { ensureCloudDbReady } from "@/lib/db";
-import { redisDelete, redisDeleteByPrefix, redisGetOrSet } from "@/lib/redis";
+import { cachedQuery, invalidateCacheScope } from "@/lib/cache";
 import { slugify } from "@/lib/services";
 
 export const serviceFullInclude = {
@@ -82,7 +82,7 @@ export async function getAllAdminServices(): Promise<ServiceFullData[]> {
   return services as any;
 }
 
-const SERVICES_CACHE_TTL_SECONDS = 300;
+const SERVICES_CACHE_SCOPE = "services";
 const SERVICES_PUBLISHED_KEY = "k2d:services:published";
 const serviceSlugCacheKey = (slug: string) => `k2d:services:slug:${slug}`;
 
@@ -95,17 +95,18 @@ function reviveServiceDates<T extends { createdAt: any; updatedAt: any }>(svc: T
 }
 
 async function invalidateServicesCache(): Promise<void> {
-  await Promise.all([
-    redisDelete(SERVICES_PUBLISHED_KEY),
-    redisDeleteByPrefix("k2d:services:slug:"),
-  ]);
+  await invalidateCacheScope({
+    scope: SERVICES_CACHE_SCOPE,
+    keys: [SERVICES_PUBLISHED_KEY],
+    prefixes: ["k2d:services:slug:"],
+  });
 }
 
 export async function getPublishedServices(): Promise<ServiceFullData[]> {
-  const list = await redisGetOrSet(
-    SERVICES_PUBLISHED_KEY,
-    SERVICES_CACHE_TTL_SECONDS,
-    async () => {
+  const list = await cachedQuery({
+    cacheKey: SERVICES_PUBLISHED_KEY,
+    scope: SERVICES_CACHE_SCOPE,
+    loader: async () => {
       await ensureSeedDataPopulated();
       const services = await prisma.service.findMany({
         where: {
@@ -116,8 +117,8 @@ export async function getPublishedServices(): Promise<ServiceFullData[]> {
         orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
       });
       return services as any[];
-    }
-  );
+    },
+  });
   return list.map(reviveServiceDates) as any;
 }
 
@@ -125,10 +126,10 @@ export async function getServiceBySlug(
   slug: string,
   options: { allowDraft?: boolean } = {}
 ): Promise<ServiceFullData | null> {
-  await ensureSeedDataPopulated();
   const normalizedSlug = slug.toLowerCase().trim();
 
   const fetchUncached = async (): Promise<ServiceFullData | null> => {
+    await ensureSeedDataPopulated();
     const service = await prisma.service.findFirst({
       where: {
         OR: [{ slug: normalizedSlug }, { id: normalizedSlug }],
@@ -170,11 +171,11 @@ export async function getServiceBySlug(
     return fetchUncached();
   }
 
-  const cached = await redisGetOrSet<ServiceFullData | { __notFound: true }>(
-    serviceSlugCacheKey(normalizedSlug),
-    SERVICES_CACHE_TTL_SECONDS,
-    async () => (await fetchUncached()) ?? { __notFound: true }
-  );
+  const cached = await cachedQuery<ServiceFullData | { __notFound: true }>({
+    cacheKey: serviceSlugCacheKey(normalizedSlug),
+    scope: SERVICES_CACHE_SCOPE,
+    loader: async () => (await fetchUncached()) ?? { __notFound: true },
+  });
   return "__notFound" in cached ? null : (reviveServiceDates(cached) as any);
 }
 

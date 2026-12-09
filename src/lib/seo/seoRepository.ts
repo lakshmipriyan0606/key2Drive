@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import prisma, { ensureCloudDbReady } from "@/lib/db";
-import { redisDelete, redisGetOrSet } from "@/lib/redis";
+import { cachedQuery, invalidateCacheScope } from "@/lib/cache";
 import {
   LEGACY_SERVICE_REDIRECTS,
   SITE_BASE_URL,
@@ -263,25 +263,29 @@ export async function ensureSeoTable(): Promise<void> {
   }
 }
 
-const SEO_CACHE_TTL_SECONDS = 300;
+const SEO_CACHE_SCOPE = "seo";
 const SEO_PAGES_CACHE_KEY = "k2d:seo:pages";
 
 export async function getAllSeoPages(): Promise<SeoPageRecord[]> {
-  return redisGetOrSet(SEO_PAGES_CACHE_KEY, SEO_CACHE_TTL_SECONDS, async () => {
-    await ensureSeoTable();
-    const rows = await prisma.$queryRawUnsafe<any[]>(
-      `SELECT * FROM seo_pages`
-    ).catch(() => []);
+  return cachedQuery({
+    cacheKey: SEO_PAGES_CACHE_KEY,
+    scope: SEO_CACHE_SCOPE,
+    loader: async () => {
+      await ensureSeoTable();
+      const rows = await prisma.$queryRawUnsafe<any[]>(
+        `SELECT * FROM seo_pages`
+      ).catch(() => []);
 
-    if (rows.length === 0) {
-      const now = new Date().toISOString();
-      return DEFAULT_SEO_PAGES.map((p) => ({ ...p, updatedAt: now }));
-    }
+      if (rows.length === 0) {
+        const now = new Date().toISOString();
+        return DEFAULT_SEO_PAGES.map((p) => ({ ...p, updatedAt: now }));
+      }
 
-    const orderMap = new Map(DEFAULT_SEO_PAGES.map((p, idx) => [p.path, idx]));
-    return rows
-      .map(mapSeoRow)
-      .sort((a, b) => (orderMap.get(a.path) ?? 99) - (orderMap.get(b.path) ?? 99));
+      const orderMap = new Map(DEFAULT_SEO_PAGES.map((p, idx) => [p.path, idx]));
+      return rows
+        .map(mapSeoRow)
+        .sort((a, b) => (orderMap.get(a.path) ?? 99) - (orderMap.get(b.path) ?? 99));
+    },
   });
 }
 
@@ -362,7 +366,10 @@ export async function updateSeoPage(
     routePath
   );
 
-  await redisDelete(SEO_PAGES_CACHE_KEY);
+  await invalidateCacheScope({
+    scope: SEO_CACHE_SCOPE,
+    keys: [SEO_PAGES_CACHE_KEY],
+  });
 
   return next;
 }
