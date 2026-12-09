@@ -8,6 +8,8 @@ import {
   deleteService,
 } from "@/lib/services/serviceRepository";
 
+export const dynamic = "force-dynamic";
+
 function formatServiceForApi(svc: any) {
   const finalImage =
     svc.imageUrl ||
@@ -70,7 +72,7 @@ export async function GET(
         success: true,
         service: formatServiceForApi(service),
       },
-      { status: 200 }
+      { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch (error: any) {
     console.error("Error fetching admin service:", error);
@@ -116,8 +118,11 @@ export async function PUT(
     const updated = await updateService(id, json, author);
 
     try {
+      revalidatePath("/");
       revalidatePath("/services");
       revalidatePath(`/services/${updated.slug}`);
+      revalidatePath("/book");
+      revalidatePath("/pricing");
       revalidatePath("/sitemap.xml");
     } catch {
       // Non-blocking outside Next request context
@@ -156,9 +161,9 @@ export async function DELETE(
     if (auth.error) return auth.error;
 
     const { id } = await props.params;
-    const deleted = await deleteService(id);
+    const result = await deleteService(id);
 
-    if (!deleted) {
+    if (!result.deleted) {
       return NextResponse.json(
         { success: false, error: `Service with ID or slug '${id}' not found.` },
         { status: 404 }
@@ -166,7 +171,13 @@ export async function DELETE(
     }
 
     try {
+      revalidatePath("/");
       revalidatePath("/services");
+      if (result.slug) {
+        revalidatePath(`/services/${result.slug}`);
+      }
+      revalidatePath("/book");
+      revalidatePath("/pricing");
       revalidatePath("/sitemap.xml");
     } catch {
       // Non-blocking outside Next request context
@@ -176,15 +187,18 @@ export async function DELETE(
       {
         success: true,
         deleted: true,
+        deletedSlug: result.slug,
         message: "Service deleted successfully.",
       },
-      { status: 200 }
+      { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch (error: any) {
     console.error("Error deleting admin service:", error);
+    const msg = error?.message || "Failed to delete service.";
+    const status = msg.includes("booking(s) reference it") ? 409 : 500;
     return NextResponse.json(
-      { success: false, error: error.message || "Failed to delete service." },
-      { status: 500 }
+      { success: false, error: msg },
+      { status }
     );
   }
 }

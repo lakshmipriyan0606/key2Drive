@@ -9,7 +9,9 @@ import {
 } from '@/app/api/admin/services/[id]/route';
 import { POST as duplicateService } from '@/app/api/admin/services/[id]/duplicate/route';
 import { GET as getPublicService } from '@/app/api/services/[slug]/route';
+import { GET as getPublicServices } from '@/app/api/services/route';
 import { POST as uploadImage } from '@/app/api/admin/upload/route';
+import { ensureSeedDataPopulated } from '@/lib/services/serviceRepository';
 
 describe('Admin Services & Content Management Integration Suite', () => {
   beforeEach(() => {
@@ -236,11 +238,77 @@ describe('Admin Services & Content Management Integration Suite', () => {
     expect(previewData.service.title).toContain('Copy');
 
     // Clean up created test services
-    await deleteService(new Request(`http://localhost:3000/api/admin/services/${origId}`, { method: 'DELETE' }), {
+    const delOrigRes = await deleteService(new Request(`http://localhost:3000/api/admin/services/${origId}`, { method: 'DELETE' }), {
       params: Promise.resolve({ id: origId }),
     });
+    expect(delOrigRes.status).toBe(200);
+
     await deleteService(new Request(`http://localhost:3000/api/admin/services/${dupId}`, { method: 'DELETE' }), {
       params: Promise.resolve({ id: dupId }),
     });
+
+    // Deleted service must stay deleted from public & admin endpoints
+    const afterPubRes = await getPublicService(new Request(`http://localhost:3000/api/services/${origSlug}`), {
+      params: Promise.resolve({ slug: origSlug }),
+    });
+    expect(afterPubRes.status).toBe(404);
+
+    const afterListRes = await getPublicServices(new Request('http://localhost:3000/api/services'));
+    const afterListJson = await afterListRes.json();
+    expect(afterListJson.services.some((s: any) => s.slug === origSlug)).toBe(false);
+  });
+
+  it('does not re-seed a deleted core service once service_meta seeded_v1 is recorded', async () => {
+    await ensureSeedDataPopulated();
+    const target = await prisma.service.findUnique({ where: { slug: 'monthly-driver-chennai' } });
+    expect(target).not.toBeNull();
+
+    const getOrigRes = await getService(
+      new Request(`http://localhost:3000/api/admin/services/${target!.id}`),
+      { params: Promise.resolve({ id: target!.id }) }
+    );
+    const origPayload = await getOrigRes.json();
+
+    try {
+      const delRes = await deleteService(
+        new Request(`http://localhost:3000/api/admin/services/${target!.id}`, { method: 'DELETE' }),
+        { params: Promise.resolve({ id: target!.id }) }
+      );
+      expect(delRes.status).toBe(200);
+
+      // Running ensureSeedDataPopulated / getServices must NOT bring back the deleted service
+      await ensureSeedDataPopulated();
+      const afterRes = await getServices(new Request('http://localhost:3000/api/admin/services'));
+      const afterJson = await afterRes.json();
+      expect(afterJson.services.some((s: any) => s.slug === 'monthly-driver-chennai')).toBe(false);
+    } finally {
+      // Restore monthly-driver-chennai in test.db for downstream sitemap integration tests
+      if (origPayload?.service) {
+        const s = origPayload.service;
+        await createService(
+          new Request('http://localhost:3000/api/admin/services', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              title: s.title,
+              slug: s.slug,
+              category: s.category,
+              shortDescription: s.shortDescription,
+              fullDescription: s.fullDescription,
+              status: s.status,
+              isFeatured: s.isFeatured,
+              sortOrder: s.sortOrder,
+              imageUrl: s.imageUrl,
+              hero: s.hero,
+              seo: s.seo,
+              cta: s.cta,
+              coverage: s.coverage,
+              featuresList: s.featuresList,
+              faqs: s.faqs,
+            }),
+          })
+        );
+      }
+    }
   });
 });

@@ -8,6 +8,7 @@ import { buildCorePageMetadata, getSeoPageByPath } from "@/lib/seo/seoRepository
 import BlogListClient from "./BlogListClient";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildCorePageMetadata("/blog");

@@ -33,7 +33,7 @@ export async function GET(
         success: true,
         service,
       },
-      { status: 200 }
+      { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch (error: any) {
     console.error("Error in /api/services/[slug]:", error);

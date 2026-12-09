@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAdminRole } from "../AdminLayoutClient";
 import {
@@ -81,6 +82,7 @@ function toSlug(text: string): string {
 }
 
 export default function AdminBlogsPage() {
+  const router = useRouter();
   const { isReadOnly } = useAdminRole();
   const [posts, setPosts] = useState<BlogPost[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -320,6 +322,7 @@ export default function AdminBlogsPage() {
         );
         setIsModalOpen(false);
         fetchPosts(true);
+        router.refresh();
       } else {
         toast.error(data.error || "Failed to save article");
       }
@@ -376,6 +379,8 @@ export default function AdminBlogsPage() {
         setPosts((prev) => prev.filter((p) => p.id !== targetId));
         toast.success("Article deleted.");
         setDeleteTarget(null);
+        await fetchPosts(true);
+        router.refresh();
       } else {
         toast.error(data.error || "Delete failed");
       }

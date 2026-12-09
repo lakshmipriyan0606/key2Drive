@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { useAdminRole } from "../AdminLayoutClient";
 import {
@@ -116,6 +117,7 @@ const CHENNAI_SUGGESTED_LOCALITIES = [
 ];
 
 export default function AdminServicesManagementPage() {
+  const router = useRouter();
   const { isReadOnly } = useAdminRole();
   const [services, setServices] = useState<any[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -258,7 +260,7 @@ export default function AdminServicesManagementPage() {
   const fetchServices = async () => {
     try {
       setLoading(true);
-      const res = await fetch("/api/admin/services", { cache: "no-store" });
+      const res = await fetch(`/api/admin/services?t=${Date.now()}`, { cache: "no-store" });
       const data = await res.json();
       if (data.success && Array.isArray(data.services)) {
         setServices(data.services);
@@ -856,9 +858,13 @@ export default function AdminServicesManagementPage() {
       });
       const data = await res.json();
       if (data.success) {
+        const deletedId = serviceToDelete.id;
+        setServices((prev) => prev.filter((s) => s.id !== deletedId));
         toast.success(`Deleted "${serviceToDelete.title}"`);
         setDeleteModalOpen(false);
-        fetchServices();
+        setServiceToDelete(null);
+        await fetchServices();
+        router.refresh();
       } else {
         toast.error(data.error || "Failed to delete service");
       }

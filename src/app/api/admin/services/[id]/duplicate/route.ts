@@ -1,6 +1,9 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { requireSuperAdminSession } from "@/lib/rbac";
 import { duplicateService } from "@/lib/services/serviceRepository";
+
+export const dynamic = "force-dynamic";
 
 export async function POST(
   request: Request,
@@ -15,6 +18,14 @@ export async function POST(
       id,
       auth.session.user.name || auth.session.user.email || "Super Admin"
     );
+
+    try {
+      revalidatePath("/");
+      revalidatePath("/services");
+      revalidatePath("/sitemap.xml");
+    } catch {
+      // Non-blocking outside Next request context
+    }
 
     return NextResponse.json(
       {

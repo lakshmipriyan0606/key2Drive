@@ -21,9 +21,10 @@ export async function GET(request: Request) {
     const includeInactive = searchParams.get('includeInactive') === 'true';
 
     let services: any[] = [];
+    let dbFailed = false;
     try {
       services = await prisma.service.findMany({
-        where: includeInactive ? undefined : { isActive: true },
+        where: includeInactive ? undefined : { isActive: true, status: 'PUBLISHED' },
         include: {
           tariffs: {
             orderBy: { baseRate: 'asc' },
@@ -32,10 +33,11 @@ export async function GET(request: Request) {
         orderBy: { sortOrder: 'asc' },
       });
     } catch (dbError) {
+      dbFailed = true;
       console.warn('Prisma query in /api/services failed, using fallback seed services:', dbError);
     }
 
-    if (!services || services.length === 0) {
+    if (dbFailed) {
       services = includeInactive ? SEED_SERVICES : SEED_SERVICES.filter((s) => s.isActive);
     }
 
@@ -97,7 +99,7 @@ export async function GET(request: Request) {
         services: SEED_SERVICES,
         fallback: true,
       },
-      { status: 200 }
+      { status: 200, headers: { 'Cache-Control': 'no-store, max-age=0' } }
     );
   }
 }

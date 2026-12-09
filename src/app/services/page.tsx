@@ -11,6 +11,7 @@ import {
 import { getPublishedServices } from "@/lib/services/serviceRepository";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildCorePageMetadata("/services");

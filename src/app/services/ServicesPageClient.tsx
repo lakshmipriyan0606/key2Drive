@@ -112,7 +112,7 @@ export default function ServicesPageClient({
     globalContent.whatsappGreeting
   );
   const [services] = useState<ServiceItem[]>(
-    initialServices && initialServices.length > 0 ? initialServices : (SEED_SERVICES as any)
+    initialServices !== undefined ? initialServices : (SEED_SERVICES as any)
   );
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [selectedCategory, setSelectedCategory] = useState<string>("all");

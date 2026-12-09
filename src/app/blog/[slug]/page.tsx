@@ -25,6 +25,7 @@ import { buildBlogPostingNode, buildSubPageGraph } from "@/lib/seo/schema";
 import { isNonProdPreviewEnv } from "@/lib/seo/seoRepository";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function generateMetadata({
   params,

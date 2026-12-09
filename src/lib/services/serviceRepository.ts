@@ -778,18 +778,28 @@ export async function duplicateService(id: string, author: string = "Admin"): Pr
   return duplicated as any;
 }
 
-export async function deleteService(id: string): Promise<boolean> {
+export async function deleteService(id: string): Promise<{ deleted: boolean; slug?: string }> {
   const existing = await prisma.service.findFirst({
     where: { OR: [{ id }, { slug: id }] },
+    select: { id: true, slug: true },
   });
 
-  if (!existing) return false;
+  if (!existing) return { deleted: false };
+
+  const bookingsCount = await prisma.booking.count({
+    where: { serviceId: existing.id },
+  });
+  if (bookingsCount > 0) {
+    throw new Error(
+      `Cannot delete "${existing.slug}" because ${bookingsCount} booking(s) reference it. Set its status to Draft instead.`
+    );
+  }
 
   await prisma.service.delete({
     where: { id: existing.id },
   });
 
-  return true;
+  return { deleted: true, slug: existing.slug };
 }
 
 export async function togglePublishStatus(
@@ -818,6 +828,31 @@ export async function ensureSeedDataPopulated(): Promise<void> {
   seedDone = true;
 
   try {
+    await prisma.$executeRawUnsafe(`
+      CREATE TABLE IF NOT EXISTS service_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      );
+    `);
+
+    const seededRows = await prisma.$queryRawUnsafe<{ value: string }[]>(
+      `SELECT value FROM service_meta WHERE key = 'seeded_v1' LIMIT 1`
+    ).catch(() => []);
+    const alreadySeeded = seededRows.length > 0;
+    const existingCount = await prisma.service.count();
+
+    if (alreadySeeded) {
+      return;
+    }
+
+    // If services already exist from an earlier setup, do not re-create any services the admin deleted.
+    if (existingCount > 0) {
+      await prisma.$executeRawUnsafe(
+        `INSERT OR IGNORE INTO service_meta (key, value) VALUES ('seeded_v1', '1')`
+      );
+      return;
+    }
+
     const defaultServices = [
       {
         slug: "hourly-driver-chennai",
@@ -1336,6 +1371,10 @@ export async function ensureSeedDataPopulated(): Promise<void> {
         await updateService(existing.id, def, "SystemSeed");
       }
     }
+
+    await prisma.$executeRawUnsafe(
+      `INSERT OR IGNORE INTO service_meta (key, value) VALUES ('seeded_v1', '1')`
+    );
   } catch (err) {
     console.warn("ensureSeedDataPopulated error:", err);
   }

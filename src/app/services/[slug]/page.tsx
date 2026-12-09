@@ -58,13 +58,6 @@ const SERVICE_IMAGES: Record<string, string> = {
     "https://images.unsplash.com/photo-1508974239320-0a029497e820?q=80&w=800&auto=format&fit=crop",
 };
 
-export async function generateStaticParams() {
-  const services = await getPublishedServices();
-  return services
-    .filter((s) => !Object.prototype.hasOwnProperty.call(LEGACY_SERVICE_REDIRECTS, s.slug))
-    .map((s) => ({ slug: s.slug }));
-}
-
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { slug } = await params;
   const { preview } = await searchParams;

@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getAdminSession } from "@/lib/auth";
 import { requireSuperAdminSession } from "@/lib/rbac";
 import { getAllAdminServices, createService } from "@/lib/services/serviceRepository";
+
+export const dynamic = "force-dynamic";
 
 function formatServiceForApi(svc: any) {
   const finalImage =
@@ -86,7 +89,7 @@ export async function GET(request: Request) {
         count: formatted.length,
         services: formatted,
       },
-      { status: 200 }
+      { status: 200, headers: { "Cache-Control": "no-store, max-age=0" } }
     );
   } catch (error: any) {
     console.error("Error fetching admin services:", error);
@@ -134,6 +137,17 @@ export async function POST(request: Request) {
     const author = (session as any).name || (session as any).email || "Admin";
     const created = await createService(json, author);
     const formatted = formatServiceForApi(created);
+
+    try {
+      revalidatePath("/");
+      revalidatePath("/services");
+      revalidatePath(`/services/${created.slug}`);
+      revalidatePath("/book");
+      revalidatePath("/pricing");
+      revalidatePath("/sitemap.xml");
+    } catch {
+      // Non-blocking outside Next request context
+    }
 
     return NextResponse.json(
       {

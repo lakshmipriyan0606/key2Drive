@@ -78,6 +78,7 @@ export async function PUT(
     }
 
     try {
+      revalidatePath("/");
       revalidatePath("/blog");
       revalidatePath(`/blog/${post.slug}`);
       revalidatePath("/sitemap.xml");
@@ -111,6 +112,7 @@ export async function DELETE(
     }
 
     try {
+      revalidatePath("/");
       revalidatePath("/blog");
       if (existing?.slug) revalidatePath(`/blog/${existing.slug}`);
       revalidatePath("/sitemap.xml");

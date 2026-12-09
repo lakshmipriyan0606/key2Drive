@@ -88,6 +88,7 @@ export async function POST(request: Request) {
     });
 
     try {
+      revalidatePath("/");
       revalidatePath("/blog");
       revalidatePath(`/blog/${post.slug}`);
       revalidatePath("/sitemap.xml");

@@ -123,6 +123,26 @@ describe('Blogs CMS & Public Blog API Integration Suite', () => {
       { params: Promise.resolve({ id: createdBlogId }) }
     );
     expect(delRes.status).toBe(200);
+
+    // Verify deleted blog stays gone from public list, slug endpoint, and admin list
+    const pubListResAfter = await publicBlogsGET(new Request('http://localhost:3000/api/blogs'));
+    const pubListAfter = await pubListResAfter.json();
+    expect(pubListAfter.posts.some((p: any) => p.id === createdBlogId)).toBe(false);
+
+    const pubSlugResAfter = await publicBlogSlugGET(
+      new Request(`http://localhost:3000/api/blogs/${createdSlug}`),
+      { params: Promise.resolve({ slug: createdSlug }) }
+    );
+    expect(pubSlugResAfter.status).toBe(404);
+
+    const adminListAfterRes = await adminBlogsGET(
+      new Request('http://localhost:3000/api/admin/blogs', {
+        headers: { Cookie: adminCookie },
+      })
+    );
+    const adminListAfter = await adminListAfterRes.json();
+    expect(adminListAfter.posts.some((p: any) => p.id === createdBlogId)).toBe(false);
+
     createdBlogId = '';
   });
 });
