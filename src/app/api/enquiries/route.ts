@@ -3,13 +3,13 @@ import { ZodError } from 'zod';
 import prisma from '@/lib/db';
 import { EnquiryCreateSchema } from '@/lib/validations/enquiry';
 import messagingService from '@/lib/integrations/messaging';
-import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
+import { checkRateLimitAsync, getClientIp } from '@/lib/rateLimit';
 
 export async function POST(request: Request) {
   try {
     // 0. Rate limiting (15 enquiries per 10 minutes per IP)
     const clientIp = getClientIp(request);
-    const rateCheck = checkRateLimit(`enquiry:${clientIp}`, 15, 600);
+    const rateCheck = await checkRateLimitAsync(`enquiry:${clientIp}`, 15, 600);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         {

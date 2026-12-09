@@ -16,13 +16,17 @@
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:seed": "tsx prisma/seed.ts",
+    "db:turso-sync": "tsx scripts/sync-turso.ts",
     "postinstall": "prisma generate"
   },
   "dependencies": {
+    "@libsql/client": "^0.8.1",
+    "@prisma/adapter-libsql": "^6.19.3",
     "@prisma/client": "^6.2.1",
     "bcryptjs": "^3.0.3",
     "clsx": "^2.1.1",
     "framer-motion": "^12.4.3",
+    "ioredis": "^6.1.1",
     "lucide-react": "^1.66.0",
     "next": "15.1.12",
     "react": "^19.0.0",

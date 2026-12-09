@@ -6,6 +6,8 @@
  * and contact enquiry form submissions against brute-force and DDoS attacks.
  */
 
+import { redisFixedWindowLimit } from "@/lib/redis";
+
 interface RateLimitRecord {
   timestamps: number[];
 }
@@ -75,6 +77,22 @@ export function checkRateLimit(
     remaining: limit - record.timestamps.length,
     resetSeconds: windowSeconds,
   };
+}
+
+/**
+ * Distributed rate limit check: uses Redis INCR+EXPIRE when Redis is
+ * configured, falling back transparently to the in-memory sliding window.
+ */
+export async function checkRateLimitAsync(
+  identifier: string,
+  limit: number,
+  windowSeconds: number
+): Promise<RateLimitResult> {
+  const redisResult = await redisFixedWindowLimit(identifier, limit, windowSeconds);
+  if (redisResult) {
+    return redisResult;
+  }
+  return checkRateLimit(identifier, limit, windowSeconds);
 }
 
 /**

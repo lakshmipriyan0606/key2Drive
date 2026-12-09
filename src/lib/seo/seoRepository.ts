@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import prisma from "@/lib/db";
+import prisma, { ensureCloudDbReady } from "@/lib/db";
+import { redisDelete, redisGetOrSet } from "@/lib/redis";
 import {
   LEGACY_SERVICE_REDIRECTS,
   SITE_BASE_URL,
@@ -211,6 +212,7 @@ export async function ensureSeoTable(): Promise<void> {
   if (seoTableInitialized) return;
 
   try {
+    await ensureCloudDbReady();
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS seo_pages (
         path TEXT PRIMARY KEY,
@@ -261,21 +263,26 @@ export async function ensureSeoTable(): Promise<void> {
   }
 }
 
+const SEO_CACHE_TTL_SECONDS = 300;
+const SEO_PAGES_CACHE_KEY = "k2d:seo:pages";
+
 export async function getAllSeoPages(): Promise<SeoPageRecord[]> {
-  await ensureSeoTable();
-  const rows = await prisma.$queryRawUnsafe<any[]>(
-    `SELECT * FROM seo_pages`
-  ).catch(() => []);
+  return redisGetOrSet(SEO_PAGES_CACHE_KEY, SEO_CACHE_TTL_SECONDS, async () => {
+    await ensureSeoTable();
+    const rows = await prisma.$queryRawUnsafe<any[]>(
+      `SELECT * FROM seo_pages`
+    ).catch(() => []);
 
-  if (rows.length === 0) {
-    const now = new Date().toISOString();
-    return DEFAULT_SEO_PAGES.map((p) => ({ ...p, updatedAt: now }));
-  }
+    if (rows.length === 0) {
+      const now = new Date().toISOString();
+      return DEFAULT_SEO_PAGES.map((p) => ({ ...p, updatedAt: now }));
+    }
 
-  const orderMap = new Map(DEFAULT_SEO_PAGES.map((p, idx) => [p.path, idx]));
-  return rows
-    .map(mapSeoRow)
-    .sort((a, b) => (orderMap.get(a.path) ?? 99) - (orderMap.get(b.path) ?? 99));
+    const orderMap = new Map(DEFAULT_SEO_PAGES.map((p, idx) => [p.path, idx]));
+    return rows
+      .map(mapSeoRow)
+      .sort((a, b) => (orderMap.get(a.path) ?? 99) - (orderMap.get(b.path) ?? 99));
+  });
 }
 
 export async function getSeoPageByPath(routePath: string): Promise<SeoPageRecord> {
@@ -354,6 +361,8 @@ export async function updateSeoPage(
     now,
     routePath
   );
+
+  await redisDelete(SEO_PAGES_CACHE_KEY);
 
   return next;
 }

@@ -4,13 +4,13 @@ import prisma from '@/lib/db';
 import { AdminLoginSchema } from '@/lib/validations/auth';
 import { verifyPassword, createAdminSession, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { ensureAdminRoleSetup, getPermissionsForRole, resolveAdminAccessRole } from '@/lib/rbac';
-import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
+import { checkRateLimitAsync, getClientIp } from '@/lib/rateLimit';
 
 export async function POST(request: Request) {
   try {
     // 0. Rate limiting check (10 attempts per 15 minutes per IP)
     const clientIp = getClientIp(request);
-    const rateCheck = checkRateLimit(`login:${clientIp}`, 10, 900);
+    const rateCheck = await checkRateLimitAsync(`login:${clientIp}`, 10, 900);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         {

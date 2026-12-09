@@ -1,4 +1,4 @@
-import prisma from '@/lib/db';
+import prisma, { ensureCloudDbReady } from '@/lib/db';
 
 let tablesInitialized = false;
 
@@ -10,6 +10,7 @@ export async function ensureAnalyticsTables(): Promise<void> {
   if (tablesInitialized) return;
 
   try {
+    await ensureCloudDbReady();
     // 1. Visitors table (Tracks unique visitors & live presence)
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS analytics_visitors (

@@ -3,7 +3,7 @@ import { ZodError } from 'zod';
 import prisma from '@/lib/db';
 import { BookingCreateSchema } from '@/lib/validations/booking';
 import messagingService from '@/lib/integrations/messaging';
-import { checkRateLimit, getClientIp } from '@/lib/rateLimit';
+import { checkRateLimitAsync, getClientIp } from '@/lib/rateLimit';
 
 /**
  * Generates reference formatted as K2D-YYYYMMDD-XXXX
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   try {
     // 0. Rate limiting (30 requests per minute per IP)
     const clientIp = getClientIp(request);
-    const rateCheck = checkRateLimit(`booking:${clientIp}`, 30, 60);
+    const rateCheck = await checkRateLimitAsync(`booking:${clientIp}`, 30, 60);
     if (!rateCheck.allowed) {
       return NextResponse.json(
         {

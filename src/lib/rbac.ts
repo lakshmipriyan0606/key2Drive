@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import prisma from '@/lib/db';
+import prisma, { ensureCloudDbReady } from '@/lib/db';
 import { getAdminSession, hashPassword, AdminSessionContext } from '@/lib/auth';
 
 export type AdminAccessRole = 'SUPER_ADMIN' | 'ADMIN' | 'STAFF';
@@ -53,6 +53,7 @@ export function getPermissionsForRole(role?: string | null): AdminPermissions {
 }
 
 export async function ensureAdminRoleSetup(): Promise<void> {
+  await ensureCloudDbReady();
   if (rbacInitialized) {
     try {
       const check = await prisma.$queryRawUnsafe<{ name: string }[]>(

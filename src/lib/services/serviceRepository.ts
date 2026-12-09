@@ -1,4 +1,5 @@
-import prisma from "@/lib/db";
+import prisma, { ensureCloudDbReady } from "@/lib/db";
+import { redisDelete, redisDeleteByPrefix, redisGetOrSet } from "@/lib/redis";
 import { slugify } from "@/lib/services";
 
 export const serviceFullInclude = {
@@ -81,17 +82,43 @@ export async function getAllAdminServices(): Promise<ServiceFullData[]> {
   return services as any;
 }
 
+const SERVICES_CACHE_TTL_SECONDS = 300;
+const SERVICES_PUBLISHED_KEY = "k2d:services:published";
+const serviceSlugCacheKey = (slug: string) => `k2d:services:slug:${slug}`;
+
+function reviveServiceDates<T extends { createdAt: any; updatedAt: any }>(svc: T): T {
+  return {
+    ...svc,
+    createdAt: svc.createdAt instanceof Date ? svc.createdAt : new Date(svc.createdAt),
+    updatedAt: svc.updatedAt instanceof Date ? svc.updatedAt : new Date(svc.updatedAt),
+  };
+}
+
+async function invalidateServicesCache(): Promise<void> {
+  await Promise.all([
+    redisDelete(SERVICES_PUBLISHED_KEY),
+    redisDeleteByPrefix("k2d:services:slug:"),
+  ]);
+}
+
 export async function getPublishedServices(): Promise<ServiceFullData[]> {
-  await ensureSeedDataPopulated();
-  const services = await prisma.service.findMany({
-    where: {
-      status: "PUBLISHED",
-      isActive: true,
-    },
-    include: serviceFullInclude,
-    orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
-  });
-  return services as any;
+  const list = await redisGetOrSet(
+    SERVICES_PUBLISHED_KEY,
+    SERVICES_CACHE_TTL_SECONDS,
+    async () => {
+      await ensureSeedDataPopulated();
+      const services = await prisma.service.findMany({
+        where: {
+          status: "PUBLISHED",
+          isActive: true,
+        },
+        include: serviceFullInclude,
+        orderBy: [{ sortOrder: "asc" }, { createdAt: "asc" }],
+      });
+      return services as any[];
+    }
+  );
+  return list.map(reviveServiceDates) as any;
 }
 
 export async function getServiceBySlug(
@@ -101,41 +128,54 @@ export async function getServiceBySlug(
   await ensureSeedDataPopulated();
   const normalizedSlug = slug.toLowerCase().trim();
 
-  const service = await prisma.service.findFirst({
-    where: {
-      OR: [{ slug: normalizedSlug }, { id: normalizedSlug }],
-      ...(options.allowDraft ? {} : { status: "PUBLISHED", isActive: true }),
-    },
-    include: serviceFullInclude,
-  });
+  const fetchUncached = async (): Promise<ServiceFullData | null> => {
+    const service = await prisma.service.findFirst({
+      where: {
+        OR: [{ slug: normalizedSlug }, { id: normalizedSlug }],
+        ...(options.allowDraft ? {} : { status: "PUBLISHED", isActive: true }),
+      },
+      include: serviceFullInclude,
+    });
 
-  if (!service && !options.allowDraft) {
-    // Check if slug matches legacy alias
-    const aliasMap: Record<string, string> = {
-      "hourly": "hourly-driver-chennai",
-      "hourly-driver": "hourly-driver-chennai",
-      "full-day": "full-day-driver-chennai",
-      "full-day-driver": "full-day-driver-chennai",
-      "airport": "airport-driver-chennai",
-      "airport-driver": "airport-driver-chennai",
-      "airport-transfer": "airport-driver-chennai",
-      "outstation": "outstation-driver-chennai",
-      "outstation-driver": "outstation-driver-chennai",
-      "corporate": "corporate-chauffeur",
-      "personal": "personal-chauffeur",
-      "monthly": "monthly-driver-chennai",
-      "monthly-driver": "monthly-driver-chennai",
-    };
-    const targetSlug = aliasMap[normalizedSlug];
-    if (targetSlug) {
-      return prisma.service.findFirst({
-        where: { slug: targetSlug, status: "PUBLISHED", isActive: true },
-        include: serviceFullInclude,
-      }) as any;
+    if (!service && !options.allowDraft) {
+      // Check if slug matches legacy alias
+      const aliasMap: Record<string, string> = {
+        "hourly": "hourly-driver-chennai",
+        "hourly-driver": "hourly-driver-chennai",
+        "full-day": "full-day-driver-chennai",
+        "full-day-driver": "full-day-driver-chennai",
+        "airport": "airport-driver-chennai",
+        "airport-driver": "airport-driver-chennai",
+        "airport-transfer": "airport-driver-chennai",
+        "outstation": "outstation-driver-chennai",
+        "outstation-driver": "outstation-driver-chennai",
+        "corporate": "corporate-chauffeur",
+        "personal": "personal-chauffeur",
+        "monthly": "monthly-driver-chennai",
+        "monthly-driver": "monthly-driver-chennai",
+      };
+      const targetSlug = aliasMap[normalizedSlug];
+      if (targetSlug) {
+        return prisma.service.findFirst({
+          where: { slug: targetSlug, status: "PUBLISHED", isActive: true },
+          include: serviceFullInclude,
+        }) as any;
+      }
     }
+
+    return service as any;
+  };
+
+  if (options.allowDraft) {
+    return fetchUncached();
   }
 
-  return service as any;
+  const cached = await redisGetOrSet<ServiceFullData | { __notFound: true }>(
+    serviceSlugCacheKey(normalizedSlug),
+    SERVICES_CACHE_TTL_SECONDS,
+    async () => (await fetchUncached()) ?? { __notFound: true }
+  );
+  return "__notFound" in cached ? null : (reviveServiceDates(cached) as any);
 }
 
 export async function getServiceById(id: string): Promise<ServiceFullData | null> {
@@ -312,6 +352,8 @@ export async function createService(data: any, author: string = "Admin"): Promis
     },
     include: serviceFullInclude,
   });
+
+  await invalidateServicesCache();
 
   return created as any;
 }
@@ -606,6 +648,8 @@ export async function updateService(
     });
   });
 
+  await invalidateServicesCache();
+
   return updated as any;
 }
 
@@ -775,6 +819,8 @@ export async function duplicateService(id: string, author: string = "Admin"): Pr
     include: serviceFullInclude,
   });
 
+  await invalidateServicesCache();
+
   return duplicated as any;
 }
 
@@ -798,6 +844,8 @@ export async function deleteService(id: string): Promise<{ deleted: boolean; slu
   await prisma.service.delete({
     where: { id: existing.id },
   });
+
+  await invalidateServicesCache();
 
   return { deleted: true, slug: existing.slug };
 }
@@ -828,6 +876,7 @@ export async function ensureSeedDataPopulated(): Promise<void> {
   seedDone = true;
 
   try {
+    await ensureCloudDbReady();
     await prisma.$executeRawUnsafe(`
       CREATE TABLE IF NOT EXISTS service_meta (
         key TEXT PRIMARY KEY,

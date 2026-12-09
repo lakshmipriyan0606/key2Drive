@@ -1,4 +1,5 @@
-import prisma from "@/lib/db";
+import prisma, { ensureCloudDbReady } from "@/lib/db";
+import { redisDelete, redisDeleteByPrefix, redisGetOrSet } from "@/lib/redis";
 import { BLOG_CATEGORIES, type BlogPostItem } from "./constants";
 
 export { BLOG_CATEGORIES, type BlogPostItem };
@@ -317,6 +318,7 @@ function parseRow(row: any): BlogPostItem {
 
 export async function ensureBlogTable(): Promise<void> {
   if (blogTableInitialized) return;
+  await ensureCloudDbReady();
 
   try {
     await prisma.$executeRawUnsafe(`
@@ -419,12 +421,25 @@ export async function getAllAdminBlogs(): Promise<BlogPostItem[]> {
   return rows.map(parseRow);
 }
 
+const BLOGS_CACHE_TTL_SECONDS = 300;
+const BLOGS_PUBLISHED_KEY = "k2d:blogs:published";
+const blogSlugKey = (slug: string) => `k2d:blogs:slug:${slug}`;
+
+async function invalidateBlogsCache(): Promise<void> {
+  await Promise.all([
+    redisDelete(BLOGS_PUBLISHED_KEY),
+    redisDeleteByPrefix("k2d:blogs:slug:"),
+  ]);
+}
+
 export async function getPublishedBlogs(): Promise<BlogPostItem[]> {
-  await ensureBlogTable();
-  const rows = await prisma.$queryRawUnsafe<any[]>(
-    `SELECT * FROM blog_posts WHERE status = 'PUBLISHED' ORDER BY is_featured DESC, published_at DESC, created_at DESC`
-  );
-  return rows.map(parseRow);
+  return redisGetOrSet(BLOGS_PUBLISHED_KEY, BLOGS_CACHE_TTL_SECONDS, async () => {
+    await ensureBlogTable();
+    const rows = await prisma.$queryRawUnsafe<any[]>(
+      `SELECT * FROM blog_posts WHERE status = 'PUBLISHED' ORDER BY is_featured DESC, published_at DESC, created_at DESC`
+    );
+    return rows.map(parseRow);
+  });
 }
 
 export async function getBlogById(id: string): Promise<BlogPostItem | null> {
@@ -437,12 +452,19 @@ export async function getBlogById(id: string): Promise<BlogPostItem | null> {
 }
 
 export async function getPublishedBlogBySlug(slug: string): Promise<BlogPostItem | null> {
-  await ensureBlogTable();
-  const rows = await prisma.$queryRawUnsafe<any[]>(
-    `SELECT * FROM blog_posts WHERE slug = ? AND status = 'PUBLISHED' LIMIT 1`,
-    slug
+  const cached = await redisGetOrSet<BlogPostItem | { __notFound: true }>(
+    blogSlugKey(slug),
+    BLOGS_CACHE_TTL_SECONDS,
+    async () => {
+      await ensureBlogTable();
+      const rows = await prisma.$queryRawUnsafe<any[]>(
+        `SELECT * FROM blog_posts WHERE slug = ? AND status = 'PUBLISHED' LIMIT 1`,
+        slug
+      );
+      return rows[0] ? parseRow(rows[0]) : { __notFound: true };
+    }
   );
-  return rows[0] ? parseRow(rows[0]) : null;
+  return "__notFound" in cached ? null : cached;
 }
 
 async function ensureUniqueBlogSlug(baseSlug: string, excludeId?: string): Promise<string> {
@@ -522,6 +544,7 @@ export async function createBlogPost(input: {
 
   const created = await getBlogById(id);
   if (!created) throw new Error("Failed to load created blog post");
+  await invalidateBlogsCache();
   return created;
 }
 
@@ -607,6 +630,7 @@ export async function updateBlogPost(
     id
   );
 
+  await invalidateBlogsCache();
   return getBlogById(id);
 }
 
@@ -615,5 +639,6 @@ export async function deleteBlogPost(id: string): Promise<boolean> {
   const existing = await getBlogById(id);
   if (!existing) return false;
   await prisma.$executeRawUnsafe(`DELETE FROM blog_posts WHERE id = ?`, id);
+  await invalidateBlogsCache();
   return true;
 }
