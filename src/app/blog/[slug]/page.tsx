@@ -20,7 +20,8 @@ import JsonLd from "@/components/seo/JsonLd";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 import BlogContentRenderer from "@/components/blog/BlogContentRenderer";
 import { getPublishedBlogBySlug, getPublishedBlogs } from "@/lib/blogs/blogRepository";
-import { CONTACT_DETAILS } from "@/lib/constants/navigation";
+import { buildWhatsAppHref } from "@/lib/cms/pageContentDefaults";
+import { getGlobalContent } from "@/lib/cms/pageContentRepository";
 import { buildBlogPostingNode, buildSubPageGraph } from "@/lib/seo/schema";
 import { isNonProdPreviewEnv } from "@/lib/seo/seoRepository";
 
@@ -72,8 +73,15 @@ export default async function BlogDetailPage({
   const post = await getPublishedBlogBySlug(slug);
   if (!post) notFound();
 
-  const allPosts = await getPublishedBlogs();
+  const [allPosts, globalContent] = await Promise.all([
+    getPublishedBlogs(),
+    getGlobalContent(),
+  ]);
   const relatedPosts = allPosts.filter((p) => p.slug !== post.slug).slice(0, 3);
+  const whatsappUrl = buildWhatsAppHref(
+    globalContent.whatsappNumber,
+    globalContent.whatsappGreeting
+  );
 
   const formattedDate = new Date(post.publishedAt).toLocaleDateString("en-IN", {
     day: "numeric",
@@ -232,14 +240,14 @@ export default async function BlogDetailPage({
 
               <div className="flex flex-col gap-2.5 pt-1">
                 <a
-                  href={`tel:${CONTACT_DETAILS.phoneTel}`}
+                  href={`tel:${globalContent.phoneTel}`}
                   className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs shadow-sm transition-transform active:scale-95"
                 >
                   <Phone className="w-4 h-4" />
-                  <span>Call {CONTACT_DETAILS.phoneDisplay}</span>
+                  <span>Call {globalContent.phoneDisplay}</span>
                 </a>
                 <a
-                  href={CONTACT_DETAILS.whatsappUrl}
+                  href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold text-xs shadow-sm transition-transform active:scale-95"

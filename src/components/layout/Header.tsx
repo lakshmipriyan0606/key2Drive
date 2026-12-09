@@ -15,12 +15,14 @@ import {
   DEFAULT_GLOBAL_CONTENT,
   GlobalBrandContent,
 } from "@/lib/cms/pageContentDefaults";
+import { useLiveGlobalContent } from "@/lib/cms/useLiveCmsContent";
 
 export default function Header({
-  globalContent = DEFAULT_GLOBAL_CONTENT,
+  globalContent: initialGlobal = DEFAULT_GLOBAL_CONTENT,
 }: {
   globalContent?: GlobalBrandContent;
 }) {
+  const globalContent = useLiveGlobalContent(initialGlobal);
   const whatsappUrl = buildWhatsAppHref(
     globalContent.whatsappNumber,
     globalContent.whatsappGreeting

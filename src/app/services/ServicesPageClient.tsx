@@ -40,6 +40,7 @@ import {
   GlobalBrandContent,
   ServicesOverviewContent,
 } from "@/lib/cms/pageContentDefaults";
+import { useLiveCmsContent } from "@/lib/cms/useLiveCmsContent";
 
 export interface ServiceItem {
   id: string;
@@ -103,10 +104,15 @@ interface ServicesPageClientProps {
 }
 
 export default function ServicesPageClient({
-  content = DEFAULT_SERVICES_OVERVIEW_CONTENT,
-  globalContent = DEFAULT_GLOBAL_CONTENT,
+  content: initialContent = DEFAULT_SERVICES_OVERVIEW_CONTENT,
+  globalContent: initialGlobalContent = DEFAULT_GLOBAL_CONTENT,
   initialServices,
 }: ServicesPageClientProps = {}) {
+  const { content, globalContent } = useLiveCmsContent(
+    "servicesOverview",
+    initialContent,
+    initialGlobalContent
+  );
   const whatsappUrl = buildWhatsAppHref(
     globalContent.whatsappNumber,
     globalContent.whatsappGreeting

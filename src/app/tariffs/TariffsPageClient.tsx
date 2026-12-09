@@ -27,7 +27,12 @@ import ButtonMotion from "@/components/ui/ButtonMotion";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 import ScrollRevealSection from "@/components/ui/ScrollRevealSection";
 import { SEED_TARIFFS } from "@/lib/data/seedData";
-import { CONTACT_DETAILS, getWhatsAppUrl, getServiceWhatsAppUrl, WHATSAPP_GREETINGS } from "@/lib/constants/navigation";
+import {
+  buildWhatsAppHref,
+  DEFAULT_GLOBAL_CONTENT,
+  GlobalBrandContent,
+} from "@/lib/cms/pageContentDefaults";
+import { useLiveGlobalContent } from "@/lib/cms/useLiveCmsContent";
 
 interface TariffItem {
   id: string;
@@ -163,7 +168,12 @@ const TARIFF_TABS: ServiceTab[] = [
   },
 ];
 
-export default function TariffsPageClient() {
+export default function TariffsPageClient({
+  globalContent: initialGlobal = DEFAULT_GLOBAL_CONTENT,
+}: {
+  globalContent?: GlobalBrandContent;
+} = {}) {
+  const globalContent = useLiveGlobalContent(initialGlobal);
   const router = useRouter();
   const [activeTab, setActiveTab] = useState<string>("hourly-driver");
   const [tariffs, setTariffs] = useState<TariffItem[]>(SEED_TARIFFS as any);
@@ -520,7 +530,10 @@ export default function TariffsPageClient() {
                     <ArrowRight className="w-3.5 h-3.5" />
                   </Link>
                   <a
-                    href={getServiceWhatsAppUrl(currentTab)}
+                    href={buildWhatsAppHref(
+                      globalContent.whatsappNumber,
+                      `Hello ${globalContent.brandName}! I would like to inquire about tariffs for ${currentTab.title}.`
+                    )}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="w-full text-center py-2.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white text-xs font-bold shadow-xs transition-[background-color,transform] active:scale-95 inline-flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"

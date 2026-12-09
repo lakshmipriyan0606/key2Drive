@@ -30,6 +30,7 @@ import {
   GlobalBrandContent,
   HomePageContent,
 } from "@/lib/cms/pageContentDefaults";
+import { useLiveCmsContent } from "@/lib/cms/useLiveCmsContent";
 
 export interface HomeServiceSummary {
   id: string;
@@ -114,11 +115,16 @@ interface HomePageClientProps {
 }
 
 export default function HomePageClient({
-  content = DEFAULT_HOME_CONTENT,
-  globalContent = DEFAULT_GLOBAL_CONTENT,
+  content: initialContent = DEFAULT_HOME_CONTENT,
+  globalContent: initialGlobalContent = DEFAULT_GLOBAL_CONTENT,
   services = DEFAULT_HOME_SERVICES,
   guides = [],
 }: HomePageClientProps) {
+  const { content, globalContent } = useLiveCmsContent(
+    "home",
+    initialContent,
+    initialGlobalContent
+  );
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
 
   const toggleFaq = (index: number) => {

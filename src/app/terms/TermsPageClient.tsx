@@ -9,12 +9,14 @@ import {
   DEFAULT_TERMS_CONTENT,
   TermsPageContent,
 } from "@/lib/cms/pageContentDefaults";
+import { useLiveCmsContent } from "@/lib/cms/useLiveCmsContent";
 
 export default function TermsPageClient({
-  content = DEFAULT_TERMS_CONTENT,
+  content: initialContent = DEFAULT_TERMS_CONTENT,
 }: {
   content?: TermsPageContent;
 }) {
+  const { content } = useLiveCmsContent("terms", initialContent);
   const [expandedId, setExpandedId] = useState<number | null>(
     content.sections[0]?.id ?? 1
   );

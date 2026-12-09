@@ -2,7 +2,7 @@ import React from "react";
 import type { Metadata } from "next";
 import JsonLd from "@/components/seo/JsonLd";
 import { getPublishedBlogs } from "@/lib/blogs/blogRepository";
-import { getPageContent } from "@/lib/cms/pageContentRepository";
+import { getGlobalContent, getPageContent } from "@/lib/cms/pageContentRepository";
 import { buildSubPageGraph } from "@/lib/seo/schema";
 import { buildCorePageMetadata, getSeoPageByPath } from "@/lib/seo/seoRepository";
 import BlogListClient from "./BlogListClient";
@@ -15,10 +15,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function BlogPage() {
-  const [posts, seo, blogContent] = await Promise.all([
+  const [posts, seo, blogContent, globalContent] = await Promise.all([
     getPublishedBlogs(),
     getSeoPageByPath("/blog"),
     getPageContent("blogOverview"),
+    getGlobalContent(),
   ]);
   const graph = buildSubPageGraph({
     path: "/blog",
@@ -34,7 +35,11 @@ export default async function BlogPage() {
   return (
     <>
       <JsonLd data={graph} />
-      <BlogListClient posts={posts} headerContent={blogContent} />
+      <BlogListClient
+        posts={posts}
+        headerContent={blogContent}
+        globalContent={globalContent}
+      />
     </>
   );
 }

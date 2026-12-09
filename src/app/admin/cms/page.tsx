@@ -2,6 +2,7 @@
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import {
   FileEdit,
@@ -54,6 +55,7 @@ const IMAGE_PRESETS = [
 ];
 
 export default function AdminCmsPage() {
+  const router = useRouter();
   const { isReadOnly } = useAdminRole();
   const [contents, setContents] = useState<AllSitePageContents>(() =>
     structuredClone(DEFAULT_SITE_CONTENT)
@@ -154,6 +156,7 @@ export default function AdminCmsPage() {
       setContents((prev) => ({ ...prev, [activeTab]: data.content }));
       setUpdatedAtByKey((prev) => ({ ...prev, [activeTab]: new Date().toISOString() }));
       toast.success(`${currentTabMeta.label} updated live!`);
+      router.refresh();
     } catch (err: any) {
       toast.error(err.message || "Error saving CMS content");
     } finally {
@@ -183,6 +186,7 @@ export default function AdminCmsPage() {
       setContents((prev) => ({ ...prev, [activeTab]: data.content }));
       setUpdatedAtByKey((prev) => ({ ...prev, [activeTab]: new Date().toISOString() }));
       toast.success(`${currentTabMeta.label} restored to default copy.`);
+      router.refresh();
     } catch (err: any) {
       toast.error(err.message || "Reset failed");
     } finally {

@@ -6,6 +6,7 @@ import { buildSubPageGraph } from "@/lib/seo/schema";
 import { buildCorePageMetadata, getSeoPageByPath } from "@/lib/seo/seoRepository";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildCorePageMetadata("/terms");

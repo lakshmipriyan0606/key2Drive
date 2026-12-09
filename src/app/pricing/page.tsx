@@ -1,17 +1,22 @@
 import type { Metadata } from "next";
 import TariffsPageClient from "../tariffs/TariffsPageClient";
 import JsonLd from "@/components/seo/JsonLd";
+import { getGlobalContent } from "@/lib/cms/pageContentRepository";
 import { buildSubPageGraph } from "@/lib/seo/schema";
 import { buildCorePageMetadata, getSeoPageByPath } from "@/lib/seo/seoRepository";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
+export const revalidate = 0;
 
 export async function generateMetadata(): Promise<Metadata> {
   return buildCorePageMetadata("/pricing");
 }
 
 export default async function PricingPage() {
-  const seo = await getSeoPageByPath("/pricing");
+  const [seo, globalContent] = await Promise.all([
+    getSeoPageByPath("/pricing"),
+    getGlobalContent(),
+  ]);
   const graph = buildSubPageGraph({
     path: "/pricing",
     name: seo.metaTitle,
@@ -26,7 +31,7 @@ export default async function PricingPage() {
   return (
     <>
       <JsonLd data={graph} />
-      <TariffsPageClient />
+      <TariffsPageClient globalContent={globalContent} />
     </>
   );
 }

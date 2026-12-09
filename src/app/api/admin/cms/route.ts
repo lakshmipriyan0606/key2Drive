@@ -19,7 +19,7 @@ const PAGE_REVALIDATE_MAP: Record<SitePageKey, string[]> = {
   contact: ["/contact"],
   blogOverview: ["/blog"],
   terms: ["/terms"],
-  global: ["/", "/about", "/services", "/blog", "/book", "/contact", "/terms"],
+  global: ["/", "/about", "/services", "/blog", "/book", "/contact", "/pricing", "/terms"],
 };
 
 function revalidateForPageKey(pageKey: SitePageKey) {

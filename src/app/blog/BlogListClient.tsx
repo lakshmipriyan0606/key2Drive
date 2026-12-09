@@ -17,11 +17,14 @@ import {
 import WhatsAppIcon from "@/components/icons/WhatsAppIcon";
 import PageBreadcrumb from "@/components/layout/PageBreadcrumb";
 import { BLOG_CATEGORIES, type BlogPostItem } from "@/lib/blogs/constants";
-import { CONTACT_DETAILS } from "@/lib/constants/navigation";
 import {
   BlogOverviewContent,
+  buildWhatsAppHref,
   DEFAULT_BLOG_OVERVIEW_CONTENT,
+  DEFAULT_GLOBAL_CONTENT,
+  GlobalBrandContent,
 } from "@/lib/cms/pageContentDefaults";
+import { useLiveCmsContent } from "@/lib/cms/useLiveCmsContent";
 
 function formatArticleDate(iso: string): string {
   try {
@@ -37,11 +40,22 @@ function formatArticleDate(iso: string): string {
 
 export default function BlogListClient({
   posts: initialPosts,
-  headerContent = DEFAULT_BLOG_OVERVIEW_CONTENT,
+  headerContent: initialHeaderContent = DEFAULT_BLOG_OVERVIEW_CONTENT,
+  globalContent: initialGlobalContent = DEFAULT_GLOBAL_CONTENT,
 }: {
   posts: BlogPostItem[];
   headerContent?: BlogOverviewContent;
+  globalContent?: GlobalBrandContent;
 }) {
+  const { content: headerContent, globalContent } = useLiveCmsContent(
+    "blogOverview",
+    initialHeaderContent,
+    initialGlobalContent
+  );
+  const whatsappUrl = buildWhatsAppHref(
+    globalContent.whatsappNumber,
+    globalContent.whatsappGreeting
+  );
   const [posts, setPosts] = useState<BlogPostItem[]>(initialPosts);
   const [search, setSearch] = useState<string>("");
   const [selectedCategory, setSelectedCategory] = useState<string>("ALL");
@@ -306,15 +320,15 @@ export default function BlogListClient({
 
           <div className="flex flex-wrap items-center gap-3 shrink-0">
             <a
-              href={`tel:${CONTACT_DETAILS.phoneTel}`}
+              href={`tel:${globalContent.phoneTel}`}
               className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-xs sm:text-sm shadow-md transition-transform active:scale-95"
             >
               <Phone className="w-4 h-4" />
-              <span>Call {CONTACT_DETAILS.phoneDisplay}</span>
+              <span>Call {globalContent.phoneDisplay}</span>
             </a>
 
             <a
-              href={CONTACT_DETAILS.whatsappUrl}
+              href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-[#25D366] hover:bg-[#20bd5a] text-white font-bold text-xs sm:text-sm shadow-md transition-transform active:scale-95"

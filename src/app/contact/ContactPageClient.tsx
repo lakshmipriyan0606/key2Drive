@@ -38,6 +38,7 @@ import {
   DEFAULT_GLOBAL_CONTENT,
   GlobalBrandContent,
 } from "@/lib/cms/pageContentDefaults";
+import { useLiveCmsContent } from "@/lib/cms/useLiveCmsContent";
 
 interface ContactPageClientProps {
   content?: ContactPageContent;
@@ -45,9 +46,14 @@ interface ContactPageClientProps {
 }
 
 export default function ContactPageClient({
-  content = DEFAULT_CONTACT_CONTENT,
-  globalContent = DEFAULT_GLOBAL_CONTENT,
+  content: initialContent = DEFAULT_CONTACT_CONTENT,
+  globalContent: initialGlobalContent = DEFAULT_GLOBAL_CONTENT,
 }: ContactPageClientProps = {}) {
+  const { content, globalContent } = useLiveCmsContent(
+    "contact",
+    initialContent,
+    initialGlobalContent
+  );
   const whatsappUrl = buildWhatsAppHref(
     globalContent.whatsappNumber,
     globalContent.whatsappGreeting

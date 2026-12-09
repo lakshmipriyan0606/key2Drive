@@ -24,12 +24,14 @@ import {
   DEFAULT_GLOBAL_CONTENT,
   GlobalBrandContent,
 } from "@/lib/cms/pageContentDefaults";
+import { useLiveGlobalContent } from "@/lib/cms/useLiveCmsContent";
 
 export default function Footer({
-  globalContent = DEFAULT_GLOBAL_CONTENT,
+  globalContent: initialGlobal = DEFAULT_GLOBAL_CONTENT,
 }: {
   globalContent?: GlobalBrandContent;
 }) {
+  const globalContent = useLiveGlobalContent(initialGlobal);
   const pathname = usePathname();
   const currentYear = new Date().getFullYear();
   const whatsappUrl = buildWhatsAppHref(

@@ -21,12 +21,14 @@ describe('Dynamic Page Content & Global Brand CMS Integration Suite', () => {
   let originalHome: Awaited<ReturnType<typeof getPageContent<'home'>>> | null = null;
   let originalAbout: Awaited<ReturnType<typeof getPageContent<'about'>>> | null = null;
   let originalContact: Awaited<ReturnType<typeof getPageContent<'contact'>>> | null = null;
+  let originalGlobal: Awaited<ReturnType<typeof getPageContent<'global'>>> | null = null;
 
   beforeAll(async () => {
     await ensurePageContentTable();
     originalHome = await getPageContent('home');
     originalAbout = await getPageContent('about');
     originalContact = await getPageContent('contact');
+    originalGlobal = await getPageContent('global');
     const token = signAdminToken({
       uid: 'admin-cms-test',
       em: 'superadmin@key2drive.com',
@@ -46,6 +48,9 @@ describe('Dynamic Page Content & Global Brand CMS Integration Suite', () => {
     }
     if (originalContact) {
       await updatePageContent('contact', originalContact);
+    }
+    if (originalGlobal) {
+      await updatePageContent('global', originalGlobal);
     }
   });
 
@@ -247,5 +252,40 @@ describe('Dynamic Page Content & Global Brand CMS Integration Suite', () => {
           'https://www.google.com/maps/place/Key2Drive+-+Acting+Driver+services+-+Chennai,+Tamilnadu/@12.905399,80.0841896,17z/data=!3m1!4b1!4m6!3m5!1s0x3a52f59bde9a9ae1:0x5a4276cbfa7a26f3!8m2!3d12.905399!4d80.0841896!16s%2Fg%2F11z_67d42c',
       })
     ).toContain('q=12.905399%2C80.0841896');
+  });
+
+  it('propagates global brand CMS updates immediately to both /api/cms/content?page=global and page payloads with no-store headers', async () => {
+    const putGlobalRes = await adminCmsPUT(
+      new Request('http://localhost:3000/api/admin/cms', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          Cookie: adminCookie,
+        },
+        body: JSON.stringify({
+          pageKey: 'global',
+          content: {
+            phoneDisplay: '+91 98400 00001',
+            phoneTel: '+919840000001',
+          },
+        }),
+      })
+    );
+    expect(putGlobalRes.status).toBe(200);
+    expect(putGlobalRes.headers.get('cache-control')).toContain('no-store');
+
+    const pubGlobalRes = await publicCmsGET(
+      new Request('http://localhost:3000/api/cms/content?page=global')
+    );
+    expect(pubGlobalRes.status).toBe(200);
+    expect(pubGlobalRes.headers.get('cache-control')).toContain('no-store');
+    const pubGlobalJson = await pubGlobalRes.json();
+    expect(pubGlobalJson.content.phoneDisplay).toBe('+91 98400 00001');
+
+    const pubHomeRes = await publicCmsGET(
+      new Request('http://localhost:3000/api/cms/content?page=home')
+    );
+    const pubHomeJson = await pubHomeRes.json();
+    expect(pubHomeJson.global.phoneDisplay).toBe('+91 98400 00001');
   });
 });
